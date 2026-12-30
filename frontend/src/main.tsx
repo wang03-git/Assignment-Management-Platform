@@ -1,3 +1,4 @@
+import { Modules } from "./Modules";
 import { useEffect, useState, useRef, type CSSProperties } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -262,6 +263,13 @@ function Desk({
     pick([]);
     selectMode(false);
   }, [kind, page, trash, q, category, tag, status, num, rev]);
+  useEffect(() => {
+    document.documentElement.dataset.theme =
+      localStorage.getItem("theme:" + d.me.id) || "";
+    return () => {
+      delete document.documentElement.dataset.theme;
+    };
+  }, [d.me.id]);
   const drag = useRef<Row>();
   async function schedule(day: string) {
     const item = drag.current;
@@ -355,18 +363,6 @@ function Desk({
   function navigate(i: number) {
     show(false);
     if (i === 1) browse("tasks");
-    else if (i === 6) browse("notes");
-    else if ([3, 4, 5, 7].includes(i))
-      browse(
-        "tasks",
-        d.categories.find(
-          (c) =>
-            c.name ===
-            defaults[({ 3: 0, 4: 1, 5: 2, 7: 4 } as Record<number, number>)[i]],
-        )?.id,
-      );
-    else if (i === 8) browse("notes");
-    else if (i === 9) pop("工作汇报");
     else if (i === 10) pop("AI 助手");
     else go(i);
   }
@@ -375,6 +371,7 @@ function Desk({
       if (
         !edit &&
         !panel &&
+        !document.querySelector("dialog[open]") &&
         e.key === "n" &&
         !e.metaKey &&
         !e.ctrlKey &&
@@ -695,7 +692,11 @@ function Desk({
           <button
             title={t.name}
             key={t.id}
-            onClick={() => browse("tasks", "", t.id)}
+            onClick={() => {
+              mark(t.id);
+              show(false);
+              go(11);
+            }}
           >
             <Folder style={{ color: t.color, fill: t.color + "24" }} />
             <span>{t.name}</span>
@@ -896,7 +897,7 @@ function Desk({
                         () => open({ kind: "events" }),
                         () => pop("工作汇报"),
                         () => open({ kind: "notes" }),
-                        () => browse("notes"),
+                        () => navigate(8),
                         () => pop("AI 助手"),
                       ][i]()
                     }
@@ -1136,6 +1137,16 @@ function Desk({
               </button>
             </div>
           </section>
+        )}
+        {page >= 3 && (
+          <Modules
+            key={page === 11 ? tag : page}
+            page={page}
+            nav={nav}
+            d={d}
+            tag={page === 11 ? tag : ""}
+            rev={rev}
+          />
         )}
       </main>
       <footer>

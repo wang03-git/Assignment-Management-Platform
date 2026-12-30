@@ -134,3 +134,42 @@ def test_lead(client):
     assert client.delete(path).is_success and not alerts()
     assert client.post(path + "/restore").is_success and alerts()
     assert client.post(path + "/toggle").is_success and not alerts()
+
+
+def test_modules(client):
+    register(client)
+    tag = client.get("tags").json()["data"][0]["id"]
+    base = {"title": "测试", "entry_date": "2026-12-31", "tags": [tag]}
+    cash = dict(**base, kind="支出", group_name="餐饮", amount_cents=123)
+    assert (
+        client.post(
+            "finance/import", json=[cash, {**cash, "amount_cents": 1.2}]
+        ).status_code
+        == 422
+    )
+    assert client.get("finance").json()["data"] == []
+    assert client.post("finance/import", json=[cash]).is_success
+    paths = []
+    for name, fields in {
+        "projects": {"kind": "进行中", "milestones": [{"title": "一期"}]},
+        "learning": {"kind": "阅读", "minutes": 15},
+        "health_logs": {"kind": "运动", "metric": 22, "unit": "分钟"},
+        "life": {"kind": "日记", "items": [{"title": "苹果"}]},
+        "finance": cash,
+        "kb": {"kind": "书签", "url": "https://example.org"},
+        "reviews": {"kind": "周复盘"},
+    }.items():
+        result = client.post(name, json={**base, **fields})
+        assert result.status_code == 201, result.text
+        path = name + "/" + result.json()["data"]["id"]
+        paths.append(path)
+        assert (
+            client.patch(path, json={"title": "修改"}).json()["data"]["title"] == "修改"
+        )
+        assert client.get(name + "?tag=" + tag).json()["data"]
+        assert client.delete(path).is_success
+        assert client.post(path + "/restore").is_success
+    assert client.delete("tags/" + tag).status_code == 409
+    register(client, "bob")
+    for path in paths:
+        assert client.get(path).status_code == 404

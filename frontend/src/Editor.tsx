@@ -1,3 +1,4 @@
+import { backup } from "./records";
 import { useState, useRef, useEffect, ReactNode } from "react";
 import { X, Trash2, Plus } from "lucide-react";
 import { api, Data, Kind, Row, local, instant } from "./api";
@@ -143,6 +144,36 @@ export function Editor({
         {kind === "me" ? (
           <>
             <small>{d.me.email}</small>
+            <label>
+              主题
+              <select
+                defaultValue={document.documentElement.dataset.theme}
+                onChange={(e) => {
+                  document.documentElement.dataset.theme = e.target.value;
+                  localStorage.setItem("theme:" + d.me.id, e.target.value);
+                }}
+              >
+                <option value="">樱花粉</option>
+                <option value="sea">海蓝</option>
+              </select>
+            </label>
+            <div className="bar">
+              {["json", "md"].map((ext) => (
+                <button
+                  key={ext}
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setBusy(true);
+                    backup(d, ext)
+                      .catch((e) => setError(e.message))
+                      .finally(() => setBusy(false));
+                  }}
+                >
+                  导出 {ext === "md" ? "Markdown" : "JSON"} 备份
+                </button>
+              ))}
+            </div>
             <label>
               昵称
               <input

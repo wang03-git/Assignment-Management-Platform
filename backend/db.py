@@ -5,6 +5,7 @@ from dotenv import load_dotenv
 from sqlalchemy import (
     JSON,
     Boolean,
+    Float,
     Index,
     Integer,
     MetaData,
@@ -76,6 +77,22 @@ fields_by_kind: dict[str, list[C]] = {
     ],
     "notes": [],
 }
+for kind, extras in {
+    "projects": [C("end_date", String), C("milestones", JSON)],
+    "learning": [C("minutes", Integer), C("target", Integer)],
+    "health_logs": [C("metric", Float), C("unit", String)],
+    "life": [C("items", JSON), C("mood", Integer)],
+    "finance": [C("amount_cents", Integer)],
+    "kb": [C("url", String)],
+    "reviews": [],
+}.items():
+    fields_by_kind[kind] = [
+        C("entry_date", String),
+        C("kind", String),
+        C("links", JSON),
+        C("group_name", String),
+        *extras,
+    ]
 for kind, fields in fields_by_kind.items():
     table = Table(
         kind,

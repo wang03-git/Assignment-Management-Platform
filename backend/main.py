@@ -21,7 +21,7 @@ from sqlalchemy.exc import IntegrityError
 from starlette.exceptions import HTTPException as HTTPError
 
 from db import engine, sessions, tables, users
-from domain import Kind, occurrences, utc
+from domain import Kind, modules, occurrences, utc
 from records import query, rows, summary, validate
 from schedule import export_calendar
 
@@ -437,6 +437,23 @@ def get(kind: Kind, key: str, user=authenticated):
         return ok(lookup(db, kind, user, key))
 
 
+@app.post(api + "/finance/import")
+def import_finance(body: list[dict], user=authenticated):
+    if not 1 <= len(body) <= 50:
+        raise HTTPException(422, "一次导入 1–50 行")
+    with engine.begin() as db:
+        for item in body:
+            fields = validate(db, user, "finance", item, {})
+            db.execute(
+                tables["finance"]
+                .insert()
+                .values(
+                    id=uid(), user_id=user, created_at=now(), updated_at=now(), **fields
+                )
+            )
+        return ok(len(body))
+
+
 @app.post(api + "/{kind}", status_code=201)
 def create(kind: Kind, body: dict, user=authenticated):
     with engine.begin() as db:
@@ -458,7 +475,7 @@ def create(kind: Kind, body: dict, user=authenticated):
         return ok(lookup(db, kind, user, inserts[0]["id"]))
 
 
-def change(db, kind, user, key, **values):
+def change(db, kind, user, key, /, **values):
     t = tables[kind]
     db.execute(
         t.update()
@@ -509,7 +526,7 @@ def remove(kind: Kind, key: str, user=authenticated):
         if "deleted_at" in t.c:
             change(db, kind, user, key, deleted_at=now())
         else:
-            for name in ("tasks", "events", "notes", "reminders"):
+            for name in ("tasks", "events", "notes", "reminders", *modules):
                 c = tables[name].c
                 match = (
                     c.category_id == key

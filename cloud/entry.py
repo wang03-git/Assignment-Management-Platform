@@ -15,7 +15,15 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 import asgi
 import jwt
 from almanac import DAYS
-from domain import Kind, aggregate, format_calendar, occurrences, utc, validate_fields
+from domain import (
+    Kind,
+    aggregate,
+    format_calendar,
+    modules,
+    occurrences,
+    utc,
+    validate_fields,
+)
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -74,7 +82,7 @@ def sql(db, query, *params):
 def unpack(result):
     records = result.results
     for row in records:
-        for field in ("tags", "subtasks"):
+        for field in ("tags", "subtasks", "links", "items", "milestones"):
             if field in row:
                 row[field] = json.loads(row[field])
         if "is_read" in row:
@@ -601,6 +609,31 @@ def reminder(db, user, kind, row):
     ]
 
 
+@app.post(api + "/finance/import")
+async def import_finance(body: list[dict], ctx=auth):
+    if not 1 <= len(body) <= 50:
+        raise HTTPException(422, "一次导入 1–50 行")
+    db, user = ctx
+    writes = []
+    for item in body:
+        fields = await fields_for(db, user, "finance", item, {})
+        writes.append(
+            insert(
+                db,
+                "finance",
+                {
+                    "id": uid(),
+                    "user_id": user,
+                    "created_at": now(),
+                    "updated_at": now(),
+                    **fields,
+                },
+            )
+        )
+    await batch(db, writes)
+    return ok(len(writes))
+
+
 @app.post(api + "/{kind}", status_code=201)
 async def create(kind: Kind, body: dict, ctx=auth):
     db, user = ctx
@@ -700,7 +733,7 @@ async def remove(kind: Kind, key: str, ctx=auth):
             if kind == "categories"
             else "EXISTS (SELECT 1 FROM json_each(tags) WHERE value=?)"
         )
-        for name in ("tasks", "events", "notes", "reminders"):
+        for name in ("tasks", "events", "notes", "reminders", *modules):
             if await rows(
                 db,
                 f"SELECT id FROM {name} WHERE user_id=? AND {match} LIMIT 1",

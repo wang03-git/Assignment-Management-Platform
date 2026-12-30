@@ -1,5 +1,5 @@
 from calendar import monthrange
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Literal
 
 from dateutil.rrule import DAILY, MONTHLY, WEEKLY, rrule
@@ -75,7 +75,60 @@ class Reminder(Note):
     severity: Literal["normal", "urgent"] = "normal"
 
 
+class Entry(Note):
+    entry_date: date
+    kind: str = Field(min_length=1, max_length=40)
+    links: list[str] = Field(default_factory=list, max_length=100)
+    group_name: str = Field(default="", max_length=100)
+
+
+class Project(Entry):
+    kind: Literal["进行中", "暂停", "已完成", "归档"]
+    end_date: date | None = None
+    milestones: list[Step] = Field(default_factory=list, max_length=100)
+
+
+class Study(Entry):
+    minutes: int = Field(ge=1, le=1440)
+    target: int = Field(default=0, ge=0, le=1000000)
+
+
+class Health(Entry):
+    metric: float = Field(ge=0, le=10000000, allow_inf_nan=False)
+    unit: str = Field(min_length=1, max_length=16)
+
+
+class Life(Entry):
+    items: list[Step] = Field(default_factory=list, max_length=100)
+    mood: int = Field(default=3, ge=1, le=5)
+
+
+class Finance(Entry):
+    kind: Literal["收入", "支出", "储蓄", "预算", "储蓄目标"]
+    amount_cents: int = Field(strict=True, ge=1, le=99999999999)
+    group_name: str = Field(min_length=1, max_length=100)
+
+
+class Knowledge(Entry):
+    kind: Literal["文档", "书签"]
+    url: str = Field(default="", max_length=2000, pattern=r"^(https?://[^\s]+)?$")
+
+
+class Review(Entry):
+    kind: Literal["日复盘", "周复盘", "月复盘"]
+
+
+modules = {
+    "projects": Project,
+    "learning": Study,
+    "health_logs": Health,
+    "life": Life,
+    "finance": Finance,
+    "kb": Knowledge,
+    "reviews": Review,
+}
 models = {
+    **modules,
     "tasks": Task,
     "events": Event,
     "reminders": Reminder,
@@ -83,7 +136,21 @@ models = {
     "categories": Label,
     "tags": Label,
 }
-Kind = Literal["tasks", "events", "reminders", "notes", "categories", "tags"]
+Kind = Literal[
+    "tasks",
+    "events",
+    "reminders",
+    "notes",
+    "categories",
+    "tags",
+    "projects",
+    "learning",
+    "health_logs",
+    "life",
+    "finance",
+    "kb",
+    "reviews",
+]
 
 
 def utc(dt):
@@ -101,6 +168,12 @@ def validate_fields(kind, body, old):
     for key, value in fields.items():
         if isinstance(value, datetime):
             fields[key] = utc(value)
+        elif isinstance(value, date):
+            fields[key] = value.isoformat()
+    if fields.get("end_date") and fields["end_date"] < fields["entry_date"]:
+        raise HTTPException(422, "结束日早于开始日")
+    if kind == "kb" and fields["kind"] == "书签" and not fields["url"]:
+        raise HTTPException(422, "请填写网页地址")
     if kind == "tasks":
         fields["completed_at"] = (
             (old.get("completed_at") or utc(datetime.now(UTC)))

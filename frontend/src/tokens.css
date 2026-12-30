@@ -797,3 +797,64 @@ footer {
     min-height: 44px;
   }
 }
+:root[data-theme="sea"] {
+  --bg-canvas: #e6f2fb;
+  --bg-sidebar: #e2f0fa;
+  --color-primary: #3084b6;
+  --color-primary-soft: #dceefa;
+  --border-subtle: #d2e4ef;
+  --accent: #22668e;
+}
+.records {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(285px, 100%), 1fr));
+  gap: 14px;
+  margin-top: 16px;
+  align-items: start;
+}
+.module article {
+  padding: 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  margin-bottom: 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.module h3,
+.module article h1,
+.module article h2 {
+  font-size: 17px;
+  font-weight: 600;
+  margin: 6px 0;
+}
+.module article ul {
+  list-style: disc inside;
+}
+.module article ol {
+  list-style: decimal inside;
+}
+.module article pre {
+  white-space: pre-wrap;
+}
+.module article a,
+.module article button {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.module progress {
+  accent-color: var(--accent);
+  max-width: 100%;
+}
+.module [role="alert"] {
+  color: var(--color-danger);
+}
+.module .bar {
+  flex-wrap: wrap;
+}
+.module .chip {
+  display: flex;
+}
+.module .filters label {
+  max-width: 100%;
+}
