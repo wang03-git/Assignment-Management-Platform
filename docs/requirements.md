@@ -4,13 +4,13 @@
 
 ---
 
-## 1. 文档目标与产品定位
+# 1\. 文档目标与产品定位
 
 本需求文档旨在为「个人管理工作台（工作·学习·生活·成长）」提供一套结构清晰、边界明确、可直接交由 **Codex** 分阶段编码实现的工程级规范。文档涵盖参考界面的完整信息架构、视觉设计令牌、核心业务模块、Python 后端与 PWA 前端架构、数据库模型、RESTful API 契约、AI 助手能力、非功能需求以及面向未来 iOS/Android 原生 App 的演进路径。
 
 本产品定位为面向个人使用的一体化效率与生活管理平台，核心解决日程、任务、项目、学习、健康、生活记录、财务、知识库与复盘数据分散在多个应用中的痛点。系统强调**柔和治愈的视觉体验、低摩擦的快速录入、跨终端一致的离线可用性（PWA），以及面向数据的本地可控与长期复盘价值**。
 
-### 1.1 目标与非目标
+## 1.1 目标与非目标
 
 * **核心目标（Goal）**：以 Python（FastAPI）为核心构建统一的 API-First 后端服务，先行落地响应式 Web \+ PWA 应用，完整还原参考工作台的核心模块与交互；通过 OpenAPI 契约与模块化设计，确保后续可低成本封装或开发 iOS/Android 原生 App。  
 * **核心目标（Goal）**：实现任务、日程、日历、分类、标签与统计指标的实时联动，支持中国农历日期显示、本地/云端提醒推送、离线浏览与草稿同步。  
@@ -21,7 +21,7 @@
 
 ---
 
-## 2. 参考界面拆解与视觉设计规范
+# 2\. 参考界面拆解与视觉设计规范
 
 以下为参考设计稿的核心界面，整体采用柔和粉白卡片式仪表盘布局，兼顾美观度与高信息密度。
 
@@ -29,30 +29,30 @@
 
 ![][image1]
 
-### 2.1 页面布局结构（桌面端）
+## 2.1 页面布局结构（桌面端）
 
 工作台采用经典的\*\*「左侧固定导航栏 \+ 右侧主工作区」\*\*双栏布局，主工作区自上而下分为五个层级：
 
 1. **顶部欢迎与状态栏**：左侧展示用户头像、动态时段问候语（如「早上好，小丽 👋」）与专注激励语；右侧展示公历日期、星期、**中国农历日期**（如「12月15日 周一 / 农历 冬月初六」）、通知铃铛（带未读红点）与设置图标。  
 2. **KPI 概览卡片行（4 等分）**：展示「今日任务」「已完成」「进行中（含环形进度指示器）」「待安排」四个核心指标，点击可跳转至对应筛选状态的任务列表。  
 3. **主网格内容区（两行 × 两列）**：  
-    * 第一行左侧：**今日时间安排**（纵向时间轴，展示起止时间、图标、标题与完成/进行中/待办状态标识）。  
-    * 第一行右侧：**任务管理**（带数量统计的分类 Tab：全部 / 工作 / 学习 / 生活，支持勾选完成、分类标签胶囊与截止日期提示，右上角「全部任务 \>」入口）。  
-    * 第二行左侧：**日历排程**（周一为首的月历视图，支持前后切换月份，高亮当前选中日，日期下方以彩色圆点标识日程/任务存在）。  
-    * 第二行右侧：**工作与生活分类**（2×3 网格入口：工作规划、学习成长、健康管理、生活事务、财务管理、长期目标）。  
+   * 第一行左侧：**今日时间安排**（纵向时间轴，展示起止时间、图标、标题与完成/进行中/待办状态标识）。  
+   * 第一行右侧：**任务管理**（带数量统计的分类 Tab：全部 / 工作 / 学习 / 生活，支持勾选完成、分类标签胶囊与截止日期提示，右上角「全部任务 \>」入口）。  
+   * 第二行左侧：**日历排程**（周一为首的月历视图，支持前后切换月份，高亮当前选中日，日期下方以彩色圆点标识日程/任务存在）。  
+   * 第二行右侧：**工作与生活分类**（2×3 网格入口：工作规划、学习成长、健康管理、生活事务、财务管理、长期目标）。  
 4. **统计与提醒行（两列）**：左侧为**任务进度概览**（环形图展示本周完成率百分比及已完成/进行中/待开始计数）；右侧为**重要提醒**（带紧急性图标、时间、事项标题及「设置提醒 \>」入口）。  
 5. **底部快捷入口栏（6 等分）**：新建任务、新建日程、工作汇报、随手笔记、资料库、AI 助手。
 
-### 2.2 左侧导航与标签体系
+## 2.2 左侧导航与标签体系
 
 左侧导航栏宽度建议 `220px`（平板可折叠为图标栏 `72px`，移动端转为底部 Tab Bar \+ 抽屉菜单）。顶部为品牌名称「个人管理工作台」及副标题「工作·学习·生活·成长」，中部为 11 个功能模块，底部为「我的标签」快速筛选区（工作、学习、生活、健康、家庭、长期目标）。
 
-### 2.3 设计令牌（Design Tokens）
+## 2.3 设计令牌（Design Tokens）
 
 为了便于 Codex 在前端统一实现并支持后续主题切换，所有颜色、圆角、阴影与间距须抽离为 CSS 变量（默认主题为「柔粉玫瑰 Soft Rose」，同时预留亮色商务蓝、护眼绿与深色模式）。
 
 | 令牌类别 | 变量名 | 默认值（Soft Rose） | 使用说明 |
-| ----- | ----- | ----- | ----- |
+| :---- | :---- | :---- | :---- |
 | 页面背景 | `--bg-canvas` | `#FDF0F4` | 主工作区浅粉渐变底色 |
 | 侧边栏背景 | `--bg-sidebar` | `#FCE8EE` | 左侧导航栏底色 |
 | 卡片表面 | `--bg-surface` | `#FFFFFF` | 模块卡片、弹窗、输入框底色 |
@@ -67,7 +67,7 @@
 | 胶囊圆角 | `--radius-pill` | `9999px` | Tab、标签徽章、按钮 |
 | 字体家族 | `--font-sans` | `Inter, "PingFang SC", "Microsoft YaHei", sans-serif` | 中英文混排清晰易读 |
 
-### 2.4 响应式断点规范
+## 2.4 响应式断点规范
 
 * **桌面端（\>= 1200px）**：完整侧边栏 \+ 双列主网格 \+ 4 列 KPI \+ 6 列快捷入口。  
 * **平板端（768px – 1199px）**：可折叠侧边栏 \+ 双列卡片紧凑排版 \+ 4 列 KPI。  
@@ -75,12 +75,12 @@
 
 ---
 
-## 3. 功能需求说明
+# 3\. 功能需求说明
 
 本节按左侧导航模块与工作台核心能力定义功能范围与优先级。优先级定义：**P0** 为 MVP 必做核心闭环；**P1** 为完整工作台体验增强；**P2** 为 AI 深度自动化与原生扩展能力。
 
 | 模块名称 | 优先级 | 核心功能点 | 验收标准（DoD） |
-| ----- | ----- | ----- | ----- |
+| :---- | :---- | :---- | :---- |
 | 工作台（Dashboard） | P0 | 动态问候、公历/农历显示、4 个 KPI 卡片、今日时间轴、任务分类 Tab 卡片、月历排程、6 大分类入口、本周完成率环形图、重要提醒、6 个快捷入口 | 所有卡片数据来自后端聚合 API；勾选任务后 KPI 与环形图实时刷新；切换日历日期可联动筛选当天时间轴 |
 | 任务管理 | P0 | 任务 CRUD、状态流转（待安排/待开始/进行中/已完成/已取消）、优先级、所属分类与多标签、截止时间、子任务清单、搜索与筛选 | 支持列表与看板视图切换；支持键盘快捷键新建；批量勾选与软删除恢复正常 |
 | 日程日历 | P0 | 月/周/日视图、时间块（Time Block）创建与编辑、重复规则（每天/工作日/每周/每月）、任务拖入日历生成日程、农历与节假日标注 | 与「今日时间安排」共用同一数据源；时间冲突给予柔和提示；支持 `.ics` 日历导出 |
@@ -96,7 +96,7 @@
 | AI 助手 | P2 | 多轮对话、自然语言快速录入（解析意图生成任务/日程/记账）、周报与复盘草稿生成、基于知识库的 RAG 问答 | 写入类操作须弹出二次确认卡片；支持配置模型 API Key 与本地 Ollama |
 | 系统设置与数据 | P0 | 个人信息与问候语配置、主题切换、时区设置（默认 `Asia/Shanghai`）、JSON/Markdown 全量数据导出与备份 | 支持一键导出个人全部数据备份包；敏感 API Key 仅后端加密存储 |
 
-### 3.1 关键交互细节
+## 3.1 关键交互细节
 
 * **农历与节假日计算**：后端通过 Python 库 `lunar-python` 统一返回当日公历、星期、农历（如「冬月初六」）、节气与法定节假日标记，确保 Web、PWA 与未来原生 App 口径一致。  
 * **快捷入口联动**：点击底部「新建任务」「新建日程」「随手笔记」直接弹出轻量居中弹窗（移动端为底部抽屉 Bottom Sheet），无需离开工作台；「工作汇报」直接打开当周已聚合完成的任务列表并生成 Markdown 草稿；「资料库」和「AI 助手」支持快捷路由或侧边滑出面板。  
@@ -104,14 +104,14 @@
 
 ---
 
-## 4. 技术架构设计（Python 为主 \+ Web/PWA \+ 原生演进）
+# 4\. 技术架构设计（Python 为主 \+ Web/PWA \+ 原生演进）
 
 为了兼顾「主要开发语言选定 Python」「极致的 PWA 体验」以及「后续平滑部署原生 App」，本方案推荐采用 **Python API-First 单仓库（Monorepo）架构**。后端业务逻辑、鉴权、农历计算、定时提醒、报表聚合与 AI 编排全部由 Python 实现；前端作为轻量独立静态 PWA，严格通过 OpenAPI 契约与后端通信。
 
-### 4.1 推荐技术栈选型
+## 4.1 推荐技术栈选型
 
 | 层级 | 推荐选型 | 备选方案 | 选型理由 |
-| ----- | ----- | ----- | ----- |
+| :---- | :---- | :---- | :---- |
 | 后端主语言与框架 | **Python 3.12 \+ FastAPI** | Django \+ DRF | 原生异步、性能优秀、自动生成 OpenAPI 3.1 文档，非常适合 Codex 基于 Schema 协同开发 |
 | ORM 与数据库迁移 | **SQLAlchemy 2.0 \+ Alembic** | SQLModel | 生态成熟，复杂查询与异步支持稳定，迁移版本可控 |
 | 数据库 | **SQLite（本地开发/MVP）→ PostgreSQL（生产）** | MySQL | 开发期零配置启动，生产期平滑切换 PG 并支持 `pgvector` 扩展 |
@@ -124,20 +124,20 @@
 
 > **说明（关于前端选型权衡）：** 如果你希望项目尽可能减少前端工程复杂度，MVP 也可以用 FastAPI \+ Jinja2 \+ HTMX \+ Tailwind 快速跑通页面，但后续接入复杂离线同步与原生 App 时，独立的 API-First 前端（React/Vue \+ Vite）迁移成本更低、交互手感更好。本需求文档默认采用 **FastAPI（Python 核心）+ React/Vite PWA**，所有业务规则严格下沉到 Python 后端。
 
-### 4.2 PWA 与未来原生 App 演进路径
+## 4.2 PWA 与未来原生 App 演进路径
 
 本系统采用「一次构建后端，三阶段覆盖全终端」的策略，确保未来部署原生 App 时无需重写 Python 后端或核心业务：
 
 1. **阶段一：响应式 Web**：桌面浏览器与手机浏览器均可直接访问，HTTPS 环境下启用完整认证与加密传输。  
 2. **阶段二：PWA 可安装应用**：  
-    * 配置 `manifest.webmanifest`（应用名「个人管理工作台」、`display: "standalone"`、粉白主题色 `#FDF0F4`、192px/512px 图标与快捷方式 Shortcuts）。  
-    * 配置 Service Worker（Workbox）：静态资源 Cache-First，核心只读 API（今日概览、任务列表）采用 Stale-While-Revalidate，离线写操作暂存 IndexedDB 队列并在网络恢复后自动重放（Sync Queue）。  
-    * 接入 Web Push（VAPID），支持后台提醒通知。  
+   * 配置 `manifest.webmanifest`（应用名「个人管理工作台」、`display: "standalone"`、粉白主题色 `#FDF0F4`、192px/512px 图标与快捷方式 Shortcuts）。  
+   * 配置 Service Worker（Workbox）：静态资源 Cache-First，核心只读 API（今日概览、任务列表）采用 Stale-While-Revalidate，离线写操作暂存 IndexedDB 队列并在网络恢复后自动重放（Sync Queue）。  
+   * 接入 Web Push（VAPID），支持后台提醒通知。  
 3. **阶段三：原生 App 部署（iOS / Android）**：  
-    * **推荐路径 A（最快落地）：Capacitor 封装**。直接复用现有 React/Vite PWA 构建产物打包为原生 iOS/Android 工程，按需接入原生推送（FCM/APNs）、生物识别解锁（Face ID/指纹）、本地提醒与桌面小组件。  
-    * **推荐路径 B（极致原生体验）：Flutter / React Native 重构端侧**。基于 FastAPI 自动生成的 `openapi.json`，一键生成强类型 Dart/TypeScript API Client，Python 后端 100% 复用。
+   * **推荐路径 A（最快落地）：Capacitor 封装**。直接复用现有 React/Vite PWA 构建产物打包为原生 iOS/Android 工程，按需接入原生推送（FCM/APNs）、生物识别解锁（Face ID/指纹）、本地提醒与桌面小组件。  
+   * **推荐路径 B（极致原生体验）：Flutter / React Native 重构端侧**。基于 FastAPI 自动生成的 `openapi.json`，一键生成强类型 Dart/TypeScript API Client，Python 后端 100% 复用。
 
-### 4.3 推荐项目目录结构（Codex 友好）
+## 4.3 推荐项目目录结构（Codex 友好）
 
 ```
 personal-workspace/
@@ -173,20 +173,20 @@ personal-workspace/
 
 ---
 
-## 5. 核心数据模型设计
+# 5\. 核心数据模型设计
 
 所有业务表均遵循统一规范：使用 `UUID` 或自增 `BigInteger` 作为主键（推荐 **UUID 字符串** 以兼容未来的离线端生成主键与多端同步）；统一包含 `user_id`、`created_at`、`updated_at`（UTC 存储，前端按用户时区渲染）以及软删除字段 `deleted_at`（可选）。
 
 | 数据表名 | 用途 | 核心字段与类型 | 关键索引与关系 |
-| ----- | ----- | ----- | ----- |
+| :---- | :---- | :---- | :---- |
 | `users` | 用户账号与偏好 | `id`, `email`(唯一), `password_hash`, `display_name`, `avatar_url`, `greeting_motto`, `timezone`(默认`Asia/Shanghai`), `theme`(默认`soft_rose`), `settings_json` | 索引：`email` |
 | `categories` | 工作与生活大分类 | `id`, `user_id`, `slug`(work/study/health/life/finance/goal), `name`, `subtitle`, `icon`, `color`, `sort_order`, `is_system` | 唯一：`(user_id, slug)` |
 | `tags` | 用户标签 | `id`, `user_id`, `name`, `color`, `sort_order` | 唯一：`(user_id, name)` |
 | `tag_links` | 多态标签关联 | `id`, `user_id`, `tag_id`, `entity_type`(task/event/project/note/kb), `entity_id` | 联合索引：`(user_id, entity_type, entity_id)` |
 | `projects` | 项目管理 | `id`, `user_id`, `category_id`, `title`, `description`, `status`(active/paused/done/archived), `start_date`, `due_date`, `progress_pct` | 关联：`tasks.project_id` |
-| `tasks` | 任务管理 | `id`, `user_id`, `category_id`, `project_id`(可空), `parent_task_id`(子任务), `title`, `description`, `status`(inbox/todo/in_progress/done/cancelled), `priority`(1-4), `due_at`, `scheduled_start`, `scheduled_end`, `estimated_min`, `completed_at`, `sort_order` | 索引：`(user_id, status, due_at)`, `(user_id, scheduled_start)` |
-| `events` | 日程与时间块 | `id`, `user_id`, `category_id`, `task_id`(可空), `title`, `description`, `start_at`, `end_at`, `all_day`, `icon`, `status`(pending/in_progress/done), `recurrence_rule`(RRULE), `location` | 索引：`(user_id, start_at, end_at)` |
-| `reminders` | 重要提醒规则 | `id`, `user_id`, `entity_type`, `entity_id`, `title`, `remind_at`, `severity`(normal/urgent), `channels_json`(in_app/web_push), `is_sent`, `sent_at`, `is_read` | 索引：`(is_sent, remind_at)` |
+| `tasks` | 任务管理 | `id`, `user_id`, `category_id`, `project_id`(可空), `parent_task_id`(子任务), `title`, `description`, `status`(inbox/todo/in\_progress/done/cancelled), `priority`(1-4), `due_at`, `scheduled_start`, `scheduled_end`, `estimated_min`, `completed_at`, `sort_order` | 索引：`(user_id, status, due_at)`, `(user_id, scheduled_start)` |
+| `events` | 日程与时间块 | `id`, `user_id`, `category_id`, `task_id`(可空), `title`, `description`, `start_at`, `end_at`, `all_day`, `icon`, `status`(pending/in\_progress/done), `recurrence_rule`(RRULE), `location` | 索引：`(user_id, start_at, end_at)` |
+| `reminders` | 重要提醒规则 | `id`, `user_id`, `entity_type`, `entity_id`, `title`, `remind_at`, `severity`(normal/urgent), `channels_json`(in\_app/web\_push), `is_sent`, `sent_at`, `is_read` | 索引：`(is_sent, remind_at)` |
 | `push_subscriptions` | PWA 推送订阅 | `id`, `user_id`, `endpoint`, `p256dh`, `auth`, `user_agent`, `is_active` | 唯一：`endpoint` |
 | `learning_items` | 学习成长记录 | `id`, `user_id`, `title`, `kind`(course/book/skill/cert), `target_minutes`, `logged_minutes`, `status`, `notes_md`, `last_studied_at` | 关联：`learning_logs` |
 | `health_logs` | 健康管理记录 | `id`, `user_id`, `log_date`, `kind`(workout/meal/sleep/weight/water), `value_num`, `unit`, `duration_min`, `note`, `meta_json` | 索引：`(user_id, log_date, kind)` |
@@ -202,11 +202,11 @@ personal-workspace/
 
 ---
 
-## 6. API 接口契约规范（`/api/v1`）
+# 6\. API 接口契约规范（`/api/v1`）
 
 后端统一使用 RESTful JSON 风格，并开启 FastAPI 自动文档 `/docs`（Swagger UI）与 `/openapi.json`。认证方式使用 **JWT（Access Token 短效 \+ HttpOnly Refresh Token Cookie）**，同时支持未来原生 App 切换为 `Authorization: Bearer` 令牌头。
 
-### 6.1 统一响应格式与错误码
+## 6.1 统一响应格式与错误码
 
 ```json
 // 成功响应（列表接口增加 pagination 字段）
@@ -228,10 +228,10 @@ personal-workspace/
 }
 ```
 
-### 6.2 核心接口清单
+## 6.2 核心接口清单
 
 | 分组 | Method | 路径 | 功能说明 |
-| ----- | ----- | ----- | ----- |
+| :---- | :---- | :---- | :---- |
 | 认证 | POST | `/api/v1/auth/register` / `login` / `refresh` / `logout` | 用户注册、登录、刷新令牌与登出 |
 | 用户 | GET / PATCH | `/api/v1/me` | 获取/更新个人资料、问候语、时区与主题 |
 | 工作台 | GET | `/api/v1/dashboard/summary?date=YYYY-MM-DD` | 一次性聚合返回问候信息、农历、KPI 计数、今日时间轴、待办任务 Tab、当月有事件日期点、本周完成率及重要提醒 |
@@ -250,7 +250,7 @@ personal-workspace/
 
 ---
 
-## 7. AI 助手与自动化能力设计
+# 7\. AI 助手与自动化能力设计
 
 AI 助手定位为「个人效率副驾驶」，而不是孤立的聊天框。所有 AI 调用统一经过后端 `AIService` 适配器处理，前端不直接接触任何 LLM API Key。
 
@@ -261,7 +261,7 @@ AI 助手定位为「个人效率副驾驶」，而不是孤立的聊天框。�
 
 ---
 
-## 8. 非功能性需求
+# 8\. 非功能性需求
 
 * **安全性与隐私**：密码使用 `Argon2id` 或 `bcrypt` 哈希；JWT 密钥、VAPID 私钥与 LLM Key 仅通过环境变量读取，禁止写入代码仓库；开启严格 CORS 白名单、CSRF 防护（Cookie 模式下）与基础限流；所有文件上传校验 MIME 类型与大小上限（默认 20MB），防止路径穿越。  
 * **性能指标**：工作台首屏 `/dashboard/summary` 服务端响应 P95 小于 `200ms`（本地/小规模数据）；前端 PWA 首屏 FCP 小于 `1.5s`，静态资源采用内容哈希强缓存。  
@@ -271,12 +271,12 @@ AI 助手定位为「个人效率副驾驶」，而不是孤立的聊天框。�
 
 ---
 
-## 9. 分阶段开发计划（Codex 执行蓝图）
+# 9\. 分阶段开发计划（Codex 执行蓝图）
 
 以下里程碑按依赖顺序编排，**每个阶段均包含明确的交付范围与验收命令**，方便直接投喂给 Codex 逐步迭代开发。
 
 | 阶段 | 目标与交付内容 | 核心验收标准 |
-| ----- | ----- | ----- |
+| :---- | :---- | :---- |
 | **Phase 0：工程脚手架与基础设施** | 创建 Monorepo 目录结构、FastAPI 项目（`pyproject.toml`）、SQLAlchemy \+ Alembic 初始配置、React/Vite/Tailwind 前端与 `tokens.css`、`docker-compose.yml`、`.env.example` | `docker compose up` 或本地双端启动成功；`/api/v1/health` 返回 200；`pytest` 与 `npm run build` 均通过 |
 | **Phase 1：认证与 MVP 核心工作台** | 实现用户认证、分类/标签、`tasks`、`events`、`reminders` 与 `lunar-python` 农历服务；开发 `/dashboard/summary` 与完整参考图样式的主工作台页面（KPI、时间轴、任务 Tab、月历、6 大分类、完成率环形图、快捷入口） | 登录后完整呈现参考图布局与响应式适配；增删改查任务/日程后 KPI、时间轴、月历圆点与环形图实时联动 |
 | **Phase 2：扩展生活与知识模块** | 依次完成项目管理、学习成长、健康管理、生活记录、财务管理（含预算预警与 CSV 导入导出）、资料知识库（Markdown 编辑器）与复盘总结模块 | 左侧 11 个导航模块全部可真实读写数据库；「我的标签」可跨模块筛选关联记录；全量备份导出可用 |
@@ -286,21 +286,21 @@ AI 助手定位为「个人效率副驾驶」，而不是孤立的聊天框。�
 
 ---
 
-## 10. 测试、质量与部署规范
+# 10\. 测试、质量与部署规范
 
-### 10.1 自动化测试与代码质量
+## 10.1 自动化测试与代码质量
 
 * **后端（Python）**：使用 `pytest` \+ `pytest-asyncio` \+ `httpx` 编写单元测试与 API 集成测试（重点覆盖认证、任务状态流转、农历计算、月历聚合、金额分值计算、提醒调度）；使用 `ruff` 进行代码风格与 Lint 检查，`mypy` 进行核心服务类型检查。  
 * **前端（Web \+ PWA）**：使用 `ESLint` \+ `TypeScript` 严格模式；关键流程（登录 → 新建任务 → 勾选完成 → 刷新保留状态 → 切换月历）使用 `Playwright` 编写端到端测试。
 
-### 10.2 部署与 HTTPS 要求
+## 10.2 部署与 HTTPS 要求
 
 * **PWA 强依赖 HTTPS**：浏览器仅在 `https://` 或 `localhost` 环境下允许注册 Service Worker 与 Web Push 推送。生产环境建议使用 `docker-compose.yml` 搭配 **Caddy**（自动签发 Let's Encrypt 证书）或 **Nginx** 反向代理前端静态资源与 `/api/` 接口。  
 * **环境变量清单**（写入 `.env.example`）：`DATABASE_URL`、`JWT_SECRET_KEY`、`CORS_ORIGINS`、`VAPID_PUBLIC_KEY`、`VAPID_PRIVATE_KEY`、`VAPID_SUBJECT`、`AI_PROVIDER_BASE_URL`、`AI_API_KEY`、`AI_MODEL`、`UPLOAD_DIR`。
 
 ---
 
-## 11. 待确认的开放问题
+# 11\. 待确认的开放问题
 
 在交由 Codex 启动 Phase 0 编码前，建议你确认以下 4 个关键决策：
 
@@ -313,61 +313,61 @@ AI 助手定位为「个人效率副驾驶」，而不是孤立的聊天框。�
 
 *本文档为「个人管理工作台（Web \+ PWA）」系统开发需求文档 v1.1，可直接作为 Codex 开发的上下文规范。*
 
-## 12. V1.1 架构决策修订（已确认）
+# 12\. V1.1 架构决策修订（已确认）
 
 **修订说明（2026-12-30）：** 本章记录基于用户最新确认的架构与协作决策，覆盖前文（V1.0）中关于本地部署、单账号默认值、未定 AI 供应商及原生平台范围的待定项。后续交由 Codex 开发时，若与前文有冲突，一律以本章为准。
 
-### 12.1 已确认核心决策汇总
+## 12.1 已确认核心决策汇总
 
 | 决策项 | 最终选型 / 结论 | 关键原因与影响 |
-| ----- | ----- | ----- |
+| :---- | :---- | :---- |
 | 前端架构 | React 18 \+ Vite \+ TypeScript \+ Tailwind CSS \+ vite-plugin-pwa | 静态资源走 Cloudflare Pages/Workers Assets（不耗 Worker CPU），离线队列完善，可无缝通过 Capacitor 封装 iOS App |
 | 部署平台 | Cloudflare 免费层全栈（Workers \+ D1 \+ R2 \+ Cron Triggers） | 零服务器成本、自带全球 HTTPS（满足 PWA 强制要求），兼容本地 Python/SQLite 开发 |
 | 后端语言 | Python 3.12（FastAPI on Cloudflare Python Workers） | 保留 Python 主语言；采用轻量 D1 SQL 查询层避免重型 ORM 触发免费版 10ms CPU 上限 |
 | AI 模型接口 | Cloudflare Workers AI（主）+ Google Gemini API 免费层（备/长文本） | 两者均有慷慨免费额度且不拿数据训练；统一走 OpenAI 兼容适配层，支持按需切换 |
-| 账号模式 | 支持多账号注册 \+ 严格 user_id 数据隔离 | 支持 ALLOW_REGISTRATION 开关与可选邀请码 INVITE_CODE，防止公网地址被恶意注册 |
+| 账号模式 | 支持多账号注册 \+ 严格 user\_id 数据隔离 | 支持 ALLOW\_REGISTRATION 开关与可选邀请码 INVITE\_CODE，防止公网地址被恶意注册 |
 | 原生 App | 目标平台：iOS（Capacitor 封装为主路径） | 直接复用 React/Vite PWA 产物打包为 Xcode iOS 工程，按需接入 APNs、Face ID 与小组件 |
 | 文档与协作 | 对齐 Cooking-Menu：Google Docs ↔ GitHub 实时同步 \+ README.md \+ AGENTS.md | 独立 sync/ Cloudflare Worker 每分钟同步至 docs/requirements.md 与 docs/requirements-assets/ |
 
-### 12.2 前端选型对比（为什么选 React/Vite PWA）
+## 12.2 前端选型对比（为什么选 React/Vite PWA）
 
 前文提及两种方案：方案 A（React/Vite \+ Tailwind PWA，前后端分离）与方案 B（FastAPI \+ Jinja2 \+ HTMX 纯 Python 模板）。由于本项目明确计划部署在 Cloudflare 免费层并最终上 iOS 原生 App，方案 A 在长期成本与体验上具有决定性优势：
 
 | 对比维度 | 方案 A：React \+ Vite PWA（推荐） | 方案 B：FastAPI \+ Jinja2 \+ HTMX |
-| ----- | ----- | ----- |
+| :---- | :---- | :---- |
 | 离线可用性 | 强（Service Worker 缓存 \+ IndexedDB 离线写队列） | 弱（依赖服务端返回 HTML 片段） |
 | 交互与图表 | 强（日历拖拽、环形图、底部抽屉流畅） | 中等（复杂状态联动需写较多零散脚本） |
 | Cloudflare 免费额度 | 极友好（静态页面 0 CPU 消耗，仅 API 进 Worker） | 较吃紧（每次页面跳转都消耗 Worker CPU） |
 | iOS 原生 App 复用 | 极高（Capacitor 直接打包现有前端工程） | 低（需另起炉灶重写一套 iOS UI） |
 | 开发上手门槛 | 中等（Codex 生成 TS/React 组件非常成熟） | 较低（无需 Node/Vite 构建步骤） |
 
-### 12.3 Cloudflare 免费层架构与关键约束
+## 12.3 Cloudflare 免费层架构与关键约束
 
 Cloudflare 免费套餐完全足够个人及小家庭日常使用，但开发时必须针对免费额度和 CPU 上限做针对性设计（每日限额于 UTC 00:00 重置）：
 
 * Workers 免费层：每日 100,000 次请求，单次调用 CPU 时间上限 10 ms。因此静态资源必须通过 Workers Static Assets / Pages 分发；后端避免在热路径引入重型依赖或纯 Python 高消耗加密循环。  
-* D1 数据库（Serverless SQLite）：每日 5,000,000 行读取、100,000 行写入、总存储 5 GB（单库上限 500 MB），免费自带 7 天 Time Travel 恢复。所有列表与统计查询必须命中索引（user_id, date, status），严禁无索引全表扫描。  
+* D1 数据库（Serverless SQLite）：每日 5,000,000 行读取、100,000 行写入、总存储 5 GB（单库上限 500 MB），免费自带 7 天 Time Travel 恢复。所有列表与统计查询必须命中索引（user\_id, date, status），严禁无索引全表扫描。  
 * R2 对象存储：免费 10 GB 存储/月且免流量费（Egress），用于存储头像、随手笔记图片、知识库附件与导出备份。  
 * Cron Triggers 定时任务：按分钟或每 5 分钟触发提醒扫描，结合 Web Push（VAPID）及可选 Bark 推送通知到 iPhone。
 
 **工程提示（针对 Python Workers）：** 本地开发可使用 Python \+ FastAPI \+ SQLite 快速跑通测试；部署至 Cloudflare Python Workers 时，数据访问层通过统一的 Repository 接口切换至 D1 Binding（SQL 参数化查询）。如未来单个 Python Worker 因依赖体积逼近 10 ms CPU 限制，可将热点鉴权/静态代理拆出，或无缝迁移至免费/低价容器平台。
 
-### 12.4 免费实用 AI 模型接口策略
+## 12.4 免费实用 AI 模型接口策略
 
 为实现「零费用、稳定实用、不绑定单一厂商」，后端 AI 模块采用统一适配器（AIService），推荐按「免费主用 \+ 免费降级」组合配置：
 
 * 首选主力：Cloudflare Workers AI（免费 10,000 Neurons/天）。与 Worker 同网调用无需额外注册 Key，官方承诺不用于训练模型；适合自然语言解析任务/日程（如 @cf/google/gemma-4-26b-a4b-it、@cf/qwen/qwen3-30b-a3b-fp8），日常约可支撑 250–300 次短对话。  
 * 高质量兜底/长文本：Google Gemini API 免费层（Gemini Flash 系列）。中文理解、工作周报总结与结构化 JSON Tool Calling 能力突出，用于周报生成或 Workers AI 额度触顶时自动降级。  
-* 可插拔备选：兼容 OpenAI 格式的 Groq / OpenRouter 免费模型或按量计费的 DeepSeek，仅需调整环境变量 AI_BASE_URL 与 AI_MODEL 即可切换。
+* 可插拔备选：兼容 OpenAI 格式的 Groq / OpenRouter 免费模型或按量计费的 DeepSeek，仅需调整环境变量 AI\_BASE\_URL 与 AI\_MODEL 即可切换。
 
-### 12.5 多账号注册与 iOS 端部署策略
+## 12.5 多账号注册与 iOS 端部署策略
 
-* 多账号注册：开放 /api/v1/auth/register，默认支持通过环境变量控制 ALLOW_REGISTRATION（true/false）与可选邀请码 INVITE_CODE；所有业务表查询强制携带 WHERE user_id \= ?，严防越权读写。  
+* 多账号注册：开放 /api/v1/auth/register，默认支持通过环境变量控制 ALLOW\_REGISTRATION（true/false）与可选邀请码 INVITE\_CODE；所有业务表查询强制携带 WHERE user\_id \= ?，严防越权读写。  
 * 密码哈希适配：为避免 Cloudflare 免费版 10 ms CPU 超时，优先使用平台原生 Web Crypto（PBKDF2-SHA256 / scrypt）或轻量化安全参数进行口令哈希，并配合登录失败限流保护。  
 * iOS PWA 适配：完善 apple-touch-icon、apple-mobile-web-app-capable、刘海/灵动岛 safe-area 边距及底栏避让；提醒渠道同时支持 iOS 16.4+ Web Push 与可选 Bark App 推送（与 Cooking-Menu 保持一致）。  
 * iOS 原生 App（Phase 5）：采用 Capacitor 封装前端构建产物生成 Xcode 工程，连接同一套 Cloudflare HTTPS API；按需接入 APNs 原生推送、Face ID/生物识别解锁与 WidgetKit 桌面小组件。构建 .ipa 可使用本地 macOS \+ Xcode 或云端 macOS CI（如 GitHub Actions / Codemagic）。
 
-### 12.6 文档同步与仓库协作规范（对齐 Cooking-Menu）
+## 12.6 文档同步与仓库协作规范（对齐 Cooking-Menu）
 
 新项目的文档同步机制与仓库协作规范与 [wang03-git/Cooking-Menu](https://github.com/wang03-git/Cooking-Menu) 仓库保持一致，确保 Codex 每次开发都能读取最新需求并留下清晰可追溯的变更记录：
 
@@ -377,4 +377,4 @@ Cloudflare 免费套餐完全足够个人及小家庭日常使用，但开发时
 
 *个人管理工作台（Web \+ PWA \+ iOS）系统开发需求文档 v1.1 • 供 Codex 迭代开发使用*
 
-[image1]: requirements-assets/reference-dashboard.jpg
+[image1]: requirements-assets/3e558db5e98a678a321985c956d23d0d7fa434d2a23f8f205d55b934a93891a0.png

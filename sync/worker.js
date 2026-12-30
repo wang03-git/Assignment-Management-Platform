@@ -5,18 +5,18 @@ const DOC_ID = '1rAi0tuPhLzBU8Yd8OElfFYb6RcL_dOOdAbljJ2TJD0Q'
 const SOURCE = `https://docs.google.com/document/d/${DOC_ID}/export?format=md`
 const REPO = 'wang03-git/Assignment-Management-Platform'
 const TARGET_PATH = 'docs/requirements.md'
-const ASSETS_DIR = 'docs/requirements-assets'
 const BRANCH = 'main'
-const API_BASE = `https://api.github.com/repos/${REPO}/contents`
+const API_BASE = `https://api.github.com/repos/${REPO}`
 
 export async function splitExport(body) {
+  if (body.length > 16_000_000) throw Error('Export too large')
   const assets = new Map()
-  const pattern = /^\[image\d+\]: <data:image\/(png|jpeg|webp);base64,([^>\r\n]+)>/gm
+  const pattern = /^\[image\d+\]: <data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})>/gm
   let markdown = ''
   let offset = 0
   for (const match of body.matchAll(pattern)) {
     const [, type, data] = match
-    if (data.length > 8_000_000) throw Error('Image limit exceeded')
+    if (data.length % 4 || data.length > 8_000_000) throw Error('Image limit exceeded')
     const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(data))
     const id = Array.from(new Uint8Array(hash), (v) => v.toString(16).padStart(2, '0')).join('')
     const relPath = `requirements-assets/${id}.${type}`
@@ -26,17 +26,8 @@ export async function splitExport(body) {
     offset = match.index + match[0].length
   }
   markdown += body.slice(offset)
-  if (markdown.includes('data:image/')) throw Error('Unsupported inline image')
+  if (/data:image\//i.test(markdown)) throw Error('Unsupported inline image')
   return { markdown, assets }
-}
-
-function encodeBase64(bytes) {
-  if (bytes.toBase64) return bytes.toBase64()
-  let binary = ''
-  for (let i = 0; i < bytes.length; i += 8192) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + 8192))
-  }
-  return btoa(binary)
 }
 
 export async function download(request = fetch) {
@@ -61,85 +52,81 @@ export async function download(request = fetch) {
   return { markdown, assets, bytes }
 }
 
-export async function sync(token, request = fetch) {
-  if (!token) throw Error('GITHUB_TOKEN is not configured')
-  const { markdown, assets, bytes } = await download(request)
+// Git compares the complete blob, including the byte length of the UTF-8 text.
+export async function blobId(bytes) {
+  const header = new TextEncoder().encode('blob ' + bytes.length + '\0')
+  const blob = new Uint8Array(header.length + bytes.length)
+  blob.set(header)
+  blob.set(bytes, header.length)
+  const hash = await crypto.subtle.digest('SHA-1', blob)
+  return Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, '0')).join('')
+}
 
-  const ghFetch = async (url, options = {}, allowMissing = false) => {
-    const r = await request(url, {
-      ...options,
+export function logUpdate(readme, count, date = new Date()) {
+  const start = readme.indexOf('\n## 更新日志\n')
+  const at = readme.indexOf('\n### ', start)
+  if (start < 0 || at < 0) throw Error('Missing README changelog')
+  const day = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kuala_Lumpur' }).format(date)
+  const entry = '\n### ' + day + ' · 在线需求文档同步\n\n- 已同步 Google Docs 需求正文' +
+    (count ? '，补充 ' + count + ' 张配图' : '') + '。可在仓库内直接阅读更新后的需求。\n'
+  return readme.slice(0, at) + entry + readme.slice(at)
+}
+
+export async function sync(token, request = fetch) {
+  const { markdown, assets, bytes } = await download(request)
+  if (!token) return { status: 'awaiting_token', bytes: bytes.length, images: assets.size }
+
+  async function github(path, body, method = 'POST') {
+    const response = await request(API_BASE + path, {
+      method: body ? method : 'GET',
       redirect: 'manual',
-      signal: AbortSignal.timeout(30000),
+      signal: AbortSignal.timeout(20000),
       headers: {
         'User-Agent': 'amp-doc-sync',
-        Authorization: `Bearer ${token}`,
+        Authorization: 'Bearer ' + token,
         Accept: 'application/vnd.github+json',
         'Content-Type': 'application/json',
-        ...(options.headers || {}),
       },
+      body: body ? JSON.stringify(body) : undefined,
     })
-    if (allowMissing && r.status === 404) {
-      await r.body?.cancel()
-      return null
-    }
-    if (!r.ok) throw Error(`GitHub ${options.method || 'GET'} HTTP ${r.status}`)
-    return r.json()
+    if (!response.ok) throw Error('GitHub ' + path + ' HTTP ' + response.status)
+    return response.json()
   }
 
-  // Upload missing images first (up to 8 per cron tick to stay lean)
-  let uploaded = 0
-  for (const [relPath, base64Data] of assets.entries()) {
-    const fileName = relPath.split('/').pop()
-    const url = `${API_BASE}/${ASSETS_DIR}/${fileName}`
-    const existing = await ghFetch(`${url}?ref=${BRANCH}`, {}, true)
-    if (existing) continue
-    if (uploaded >= 8) {
-      return { status: 'deferred_images', uploaded }
-    }
-    await ghFetch(url, {
-      method: 'PUT',
-      body: JSON.stringify({
-        message: `docs: sync image ${fileName}`,
-        content: base64Data,
-        branch: BRANCH,
-      }),
-    })
-    uploaded++
+  const head = (await github('/git/ref/heads/' + BRANCH)).object.sha
+  const base = (await github('/git/commits/' + head)).tree.sha
+  const snapshot = await github('/git/trees/' + base + '?recursive=1')
+  if (snapshot.truncated) throw Error('Incomplete GitHub tree')
+  const files = new Map(snapshot.tree.filter(f => f.type === 'blob').map(f => [f.path, f.sha]))
+  const missing = [...assets].filter(([name]) => !files.has('docs/' + name))
+  if (!missing.length && files.get(TARGET_PATH) === await blobId(bytes)) return { status: 'unchanged' }
+
+  const readme = await github('/git/blobs/' + files.get('README.md'))
+  if (readme.encoding !== 'base64') throw Error('Invalid README encoding')
+  const text = new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(atob(readme.content), c => c.charCodeAt(0)))
+  const tree = [
+    { path: TARGET_PATH, content: markdown },
+    { path: 'README.md', content: logUpdate(text, missing.length) },
+  ]
+  for (const [name, content] of missing) {
+    const { sha } = await github('/git/blobs', { content, encoding: 'base64' })
+    tree.push({ path: 'docs/' + name, sha })
   }
-
-  const targetUrl = `${API_BASE}/${TARGET_PATH}`
-  const existingDoc = await ghFetch(`${targetUrl}?ref=${BRANCH}`, {}, true)
-  const newContentB64 = encodeBase64(bytes)
-
-  if (existingDoc && existingDoc.encoding === 'base64') {
-    const cleanOld = (existingDoc.content || '').replace(/\s+/g, '')
-    if (cleanOld === newContentB64) {
-      return { status: 'unchanged', uploaded }
-    }
-  }
-
-  await ghFetch(targetUrl, {
-    method: 'PUT',
-    body: JSON.stringify({
-      message: 'docs: sync requirements.md from Google Docs',
-      content: newContentB64,
-      sha: existingDoc?.sha,
-      branch: BRANCH,
-    }),
+  const result = await github('/git/trees', {
+    base_tree: base,
+    tree: tree.map(file => ({ ...file, type: 'blob', mode: '100644' })),
   })
-  return { status: 'updated', uploaded, bytes: markdown.length }
+  const commit = await github('/git/commits', {
+    message: 'docs: sync requirements from Google Docs',
+    tree: result.sha, parents: [head],
+  })
+  // A concurrent push must win. The next scheduled run reads the new head.
+  await github('/git/refs/heads/' + BRANCH, { sha: commit.sha, force: false }, 'PATCH')
+  return { status: 'updated', uploaded: missing.length, commit: commit.sha }
 }
 
 export default {
-  async scheduled(_event, env, ctx) {
-    ctx.waitUntil(sync(env.GITHUB_TOKEN))
-  },
-  async fetch(_request, env) {
-    try {
-      const result = await sync(env.GITHUB_TOKEN)
-      return Response.json(result)
-    } catch (err) {
-      return Response.json({ error: String(err?.message || err) }, { status: 500 })
-    }
+  async scheduled(_event, env) {
+    console.log(JSON.stringify(await sync(env.GITHUB_TOKEN)))
   },
 }

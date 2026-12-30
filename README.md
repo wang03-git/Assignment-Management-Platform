@@ -103,11 +103,9 @@ Assignment-Management-Platform/
 
 ## 需求文档与实时同步
 
-本项目沿用 `wang03-git/Cooking-Menu` 的文档同步模式，通过 `sync/` 目录下的独立 Cloudflare Worker（Cron Trigger `* * * * *` 每分钟检查一次），自动拉取在线 Google Doc 导出的 Markdown，分离内嵌图片至 `docs/requirements-assets/`，并提交更新至 `docs/requirements.md`。
+请在顶部链接的 Google Docs 中编辑需求。独立 Cloudflare Worker `amp-doc-sync` 每分钟检查一次公开导出。配置仓库专用 `GITHUB_TOKEN` 后，Worker 将正文、缺失配图和本页更新日志一次提交到 GitHub 的 `main` 分支。相同内容不会产生重复提交，未授权时仅检查导出。
 
-详细部署步骤见 [sync/README.md](sync/README.md)。
-
-> **提示**：使用本仓库的在线同步 Worker 前，请将 Google Doc 设为「知道链接的任何人可查看」，或在同步 Worker 中接入 Google OAuth 凭据，并在 Cloudflare Secrets 中配置 `GITHUB_TOKEN`。
+同步方向为 Google Docs → GitHub。云端不依赖本机 Docker，不会直接改写本地文件。工作区干净时可运行 `git pull --ff-only origin main` 获取最新镜像。详见 [同步授权、运行日志与排错](sync/README.md)。
 
 ## 开发阶段规划
 
@@ -121,6 +119,12 @@ Assignment-Management-Platform/
 ## 更新日志
 
 每次完成改动时，同步更新使用说明和本节。最新记录排在最前。
+
+### 2026-12-30 · 在线需求文档与配图同步
+
+- 接入 Google Docs Markdown 导出，更新仓库需求镜像并分离内嵌设计图。保留原有参考图，已有链接仍可使用。
+- 部署独立 Cloudflare Worker 和每分钟定时检查，关闭公开触发入口。增加无变化跳过、缺图补齐、同次提交更新日志和并发保护。写回需要仓库专用令牌。
+- 通过 4 项离线测试，连续两次读取在线文档得到一致的正文和图片路径。
 
 ### 2026-12-30 · Docker 运行环境与并行开发
 
