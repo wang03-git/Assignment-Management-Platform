@@ -1,0 +1,99 @@
+lock-version = "1.0"
+created-by = "uv"
+requires-python = ">=3.14.2"
+
+[[packages]]
+name = "annotated-doc"
+version = "0.0.7"
+sdist = { url = "https://files.pythonhosted.org/packages/0b/7d/bdbf3062e5dae31da8b3de1e3269110beb93d268df4a7f6d22b167c6cee0/annotated_doc-0.0.7.tar.gz", upload-time = 2026-11-18T11:06:55Z, size = 10764, hashes = { sha256 = "0a30ef8f5322a4173720ae6712dc9a5e58f5a19868f3f167b4b5778db066c2b5" } }
+wheels = [{ url = "https://files.pythonhosted.org/packages/5e/b1/9530d6bee606979d54501adcc767d958a38929827f11a524b0d93429d2ad/annotated_doc-0.0.7-py3-none-any.whl", upload-time = 2026-11-18T11:06:54Z, size = 5286, hashes = { sha256 = "6bc31bbbec6dfaaedc1676dbc11dbda96fe22a2b5c400e9ebad113fec44a9dc6" } }]
+
+[[packages]]
+name = "annotated-types"
+version = "0.9.0"
+sdist = { url = "https://files.pythonhosted.org/packages/e6/03/54b10bdbc876e04212438dcc5701ed3f5baa5c4ad0ab0af981ffb2479754/annotated_types-0.9.0.tar.gz", upload-time = 2026-12-28T01:24:27Z, size = 30692, hashes = { sha256 = "11f17b0eb9a5cfd57c449c85cc6e642cd0f741ed77b0f9edd66b90d1b693aeb4" } }
+wheels = [{ url = "https://files.pythonhosted.org/packages/55/0d/2169574afa94e34f477ceba1e739ae508ddc920b8a54c9e8fa6427054fda/annotated_types-0.9.0-py3-none-any.whl", upload-time = 2026-12-28T01:24:25Z, size = 13501, hashes = { sha256 = "aaec44242fa1ca64010f6ee8b9f5c19108ad9d0ffed1bdf51a6676c639261ed0" } }]
+
+[[packages]]
+name = "anyio"
+version = "4.17.0"
+sdist = { url = "https://files.pythonhosted.org/packages/ce/19/fa55962e25ecd5e897310590262162001f34e4e3b2f411864d1da59e66e1/anyio-4.17.0.tar.gz", upload-time = 2026-12-29T22:16:42Z, size = 319901, hashes = { sha256 = "2515199c94f945303809de7ec0437b677bee5d6e3900542e3b2d3c437aa39a87" } }
+wheels = [{ url = "https://files.pythonhosted.org/packages/7f/91/e3093099b1b5fc519da2d0a3c08068408f0e9693481ae7bce5ccfd444280/anyio-4.17.0-py3-none-any.whl", upload-time = 2026-12-29T22:16:40Z, size = 134670, hashes = { sha256 = "211f4001d0faeb9c51acbb0555f063aa074a1b19f93ae577af258c1a4b6db765" } }]
+
+[[packages]]
+name = "fastapi"
+version = "0.170.4"
+sdist = { url = "https://files.pythonhosted.org/packages/cf/7c/c719560473f2e90e456420b3e971311dcc69e1aad701a8296cceb5fc5542/fastapi-0.170.4.tar.gz", upload-time = 2026-12-29T23:07:20Z, size = 583348, hashes = { sha256 = "76f7a726ad6cfebdf7bee17c546533c9af961db5b24beef91238f221bfdfe5ee" } }
+wheels = [{ url = "https://files.pythonhosted.org/packages/5d/7b/53e361edeed77887a3b663599aada4aaad51d0243483f444a007e617c728/fastapi-0.170.4-py3-none-any.whl", upload-time = 2026-12-29T23:07:18Z, size = 170749, hashes = { sha256 = "6d5cb79937df7b60aebc79b1907a8f17e7785dbd1f54e5607db0ba10238b6a9f" } }]
+
+[[packages]]
+name = "icalendar"
+version = "7.3.3"
+sdist = { url = "https://files.pythonhosted.org/packages/3a/7a/470fdf5fd6e4b4aadc9e0aa9616562767855f02e454bd0d4e9b9ee2771be/icalendar-7.3.3.tar.gz", upload-time = 2026-12-08T08:37:19Z, size = 527551, hashes = { sha256 = "816a74360ad679c93d2c1db00a44d30cef490f4c3d8d62e4d0e40bd5d1cd5082" } }
+wheels = [{ url = "https://files.pythonhosted.org/packages/22/11/0a96984f795b7050a365b5999296f736226230d9633bf9bc3dc3dc500341/icalendar-7.3.3-py3-none-any.whl", upload-time = 2026-12-08T08:37:17Z, size = 542336, hashes = { sha256 = "8bc797aab033668a20228951b8106f01cdc5f4ceb44f48df9f3a303c5ad4a278" } }]
+
+[[packages]]
+name = "idna"
+version = "3.22"
+sdist = { url = "https://files.pythonhosted.org/packages/f4/93/83426e4c44739bb1a111a50d9bbb4a6153da9626b0a662a5abf646d95a02/idna-3.22.tar.gz", upload-time = 2026-12-10T23:00:32Z, size = 227462, hashes = { sha256 = "136575f565152762663bf6bd8c7f11b78fc2e31c9b7bc2305c5a7bc61b7788ed" } }
+wheels = [{ url = "https://files.pythonhosted.org/packages/30/a7/caf58945e4b58d65a2e1600a58874c054186ed409c4ea39de423a0862dcb/idna-3.22-py3-none-any.whl", upload-time = 2026-12-10T23:00:31Z, size = 70668, hashes = { sha256 = "31a31af1332d71003834bba75d6ace36b5c68932a27e803d745d3fb0e78988e4" } }]
+
+[[packages]]
+name = "opentelemetry-api"
+version = "1.46.2"
+sdist = { url = "https://files.pythonhosted.org/packages/ce/34/4c10355ecd42186c1b6585ec1bb8515e7ea2b62aa271664feb60f723e9e1/opentelemetry_api-1.46.2.tar.gz", upload-time = 2026-12-17T10:11:16Z, size = 86882, hashes = { sha256 = "8d740299afccbd592fce4e3b37cb48f5f4719ed1ace5415b6e5db9654725ad16" } }
+wheels = [{ url = "https://files.pythonhosted.org/packages/df/7a/5fb1f2575720f2eede57a24fa0b30a44b12e38d3ca1ca1268a4df2b6475b/opentelemetry_api-1.46.2-py3-none-any.whl", upload-time = 2026-12-17T10:10:55Z, size = 66146, hashes = { sha256 = "fabde235081afc2c5a5203d5df75e15297720295c423a6258ac729b60d6ac15e" } }]
+
+[[packages]]
+name = "pydantic"
+version = "2.14.4"
+sdist = { url = "https://files.pythonhosted.org/packages/8e/25/3ec212432a6031b65f043eaca9c820ddf87c0d0aa330023e64f79fcb5db6/pydantic-2.14.4.tar.gz", upload-time = 2026-11-19T12:57:39Z, size = 927354, hashes = { sha256 = "7c19f1d46f8accf55a4617a6116e1ade64840870f397b846a2c53fb9019414ba" } }
+wheels = [{ url = "https://files.pythonhosted.org/packages/8a/8c/824a686c4ba815ddb0722f9e66272088bccd4e1ae1d2f7015375e4a4fc7f/pydantic-2.14.4-py3-none-any.whl", upload-time = 2026-11-19T12:57:37Z, size = 494865, hashes = { sha256 = "653a2ad9f6d8858529c77c72717d0ea991d6c6837fe683246b2f4b2bbfc3fadc" } }]
+
+[[packages]]
+name = "pydantic-core"
+version = "2.50.5"
+sdist = { url = "https://files.pythonhosted.org/packages/fb/63/0ceb815a7762576027ce388544c573d440574f95afb1302a2496b96db548/pydantic_core-2.50.5.tar.gz", upload-time = 2026-11-19T12:56:38Z, size = 523285, hashes = { sha256 = "1e740886083ff95530d694e6a3f09ed914bcf92a496d16acd307c6c3484fc36d" } }
+wheels = [{ url = "https://files.pythonhosted.org/packages/83/47/375ab34f3907a0f40cebe2c3cea3e2c25dcf58e0f591991b85604b7258fc/pydantic_core-2.50.5-cp314-cp314-pyemscripten_2026_0_wasm32.whl", upload-time = 2026-11-19T12:55:05Z, size = 1496394, hashes = { sha256 = "b2910ec0fa5aeb9bef70156f2b79f4783978fdcfaa7b2f1b5d1814458d2e79a1" } }]
+
+[[packages]]
+name = "pyjwt"
+version = "2.15.1"
+sdist = { url = "https://files.pythonhosted.org/packages/43/ea/5194e52748b0da83d71e082d75496eaec6e58f419f5e184786ded517e6a9/pyjwt-2.15.1.tar.gz", upload-time = 2026-09-28T18:40:42Z, size = 121252, hashes = { sha256 = "4f259e80cdfb6b3fc18a7de51fd1ef9ec79652f25019bae68975ca2468a34df8" } }
+wheels = [{ url = "https://files.pythonhosted.org/packages/50/ca/44de4e75f8aadc457f0634be3b542815078ded46dca30efb960edeecad6e/pyjwt-2.15.1-py3-none-any.whl", upload-time = 2026-09-28T18:40:41Z, size = 33860, hashes = { sha256 = "42d59d631f7768a1028a64c7ff581a9bf7519804daf91fc5b6c56e30eec5e193" } }]
+
+[[packages]]
+name = "python-dateutil"
+version = "4.0.0"
+sdist = { url = "https://files.pythonhosted.org/packages/18/39/b3927f3616f6223832f9b760e4208e8a7c7e1dea2b4d9ad7d32a5d214c3a/python_dateutil-4.0.0.tar.gz", upload-time = 2026-11-01T07:02:42Z, size = 250419, hashes = { sha256 = "d7295ff14fdc0f92f662100bfb6c551d160ca090f2939f1ec5b9794265c03f06" } }
+wheels = [{ url = "https://files.pythonhosted.org/packages/2f/a9/52b89563d154433d79b51ed1eb4842bf7334cb2696891a7fe135618853d7/python_dateutil-4.0.0-py3-none-any.whl", upload-time = 2026-11-01T07:02:40Z, size = 92853, hashes = { sha256 = "a5e246f79eb80475e691bf93862cead98decd8a498cf53ba0516fcdc0f50dc1c" } }]
+
+[[packages]]
+name = "starlette"
+version = "1.11.2"
+sdist = { url = "https://files.pythonhosted.org/packages/91/87/250059077b15ef8892c054aa12a5cf4c7dc9e546c5d91bc07ccfb04c6e56/starlette-1.11.2.tar.gz", upload-time = 2026-12-19T14:19:32Z, size = 2752172, hashes = { sha256 = "1b1fea89bb142be4c71d5f5570ad4f113a418c5909c5bb351a69a041a4cd89dc" } }
+wheels = [{ url = "https://files.pythonhosted.org/packages/4f/c5/fe416a5a1e7666ad242bfe3fc875a3e0bc41636d0dbe55392ea6cabdda36/starlette-1.11.2-py3-none-any.whl", upload-time = 2026-12-19T14:19:31Z, size = 81601, hashes = { sha256 = "90b90d0111f9dee1411d613b4a57efb31e6cd8c3f506efddd5f7b15dd32e1aa1" } }]
+
+[[packages]]
+name = "typing-extensions"
+version = "4.16.0"
+sdist = { url = "https://files.pythonhosted.org/packages/f6/cc/6253133b5bb138fc3306cebfbda2c520f545d36b5be2c7255cc528bb45d6/typing_extensions-4.16.0.tar.gz", upload-time = 2026-07-02T08:40:05Z, size = 113555, hashes = { sha256 = "dc983d19a509c94dba722ee6abd33940f7c05a89e243c47e907eb4db6f1a43e5" } }
+wheels = [{ url = "https://files.pythonhosted.org/packages/49/d3/b8441a820a491ddfc024b0b0cf0393375b75ea13866d9c66727e54c2fc80/typing_extensions-4.16.0-py3-none-any.whl", upload-time = 2026-07-02T08:40:04Z, size = 45571, hashes = { sha256 = "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8" } }]
+
+[[packages]]
+name = "typing-inspection"
+version = "0.4.5"
+sdist = { url = "https://files.pythonhosted.org/packages/ff/50/0195198eb1d75bab716bb0a813abea4cc394bfa17a92a189f021a34859af/typing_inspection-0.4.5.tar.gz", upload-time = 2026-11-04T14:13:23Z, size = 81194, hashes = { sha256 = "7f16c411e7930dc79596d42ab44672a3fe5f60eb34b781a1647e7872363120c7" } }
+wheels = [{ url = "https://files.pythonhosted.org/packages/de/0c/ea2544850a7c135e15033a5c7a8e7211136184b7ae63e2239d557c2b3019/typing_inspection-0.4.5-py3-none-any.whl", upload-time = 2026-11-04T14:13:22Z, size = 14874, hashes = { sha256 = "bc210535442b39e1bf2805e0c7a17dfd6a4ace760c84c7f7d16245d23a6b1c39" } }]
+
+[[packages]]
+name = "tzdata"
+version = "2026.6"
+sdist = { url = "https://files.pythonhosted.org/packages/7a/29/6a1391d31cd00ff9e927215a224a880e1e84e826b64ba80a499e51c074d8/tzdata-2026.6.tar.gz", upload-time = 2026-10-28T09:57:09Z, size = 201017, hashes = { sha256 = "85d2cd9c09f81f0bb29db27759fc83af4f1e620efb814f8c5bf8b4cc4feece6d" } }
+wheels = [{ url = "https://files.pythonhosted.org/packages/0a/66/9a06c2227fedfd4919f0eaaa8b94377d9730882a7e4f95823c9a331ab5e1/tzdata-2026.6-py2.py3-none-any.whl", upload-time = 2026-10-28T09:57:07Z, size = 348210, hashes = { sha256 = "0a10eec6e13ef16b627fabed9a5f2ba61a62b1c67f327305f4e7e412a70b4aec" } }]
+
+[[packages]]
+name = "workers-runtime-sdk"
+version = "1.9.7"
+sdist = { url = "https://files.pythonhosted.org/packages/cc/4d/c933b990a9380a30fa1d7fcd3615e930a60c415b00f3e1c1e5e54e21182c/workers_runtime_sdk-1.9.7.tar.gz", upload-time = 2026-11-23T03:46:18Z, size = 148553, hashes = { sha256 = "51ffaf0dd2fb17f541d2373037c7a2cd9587e14d736395440bc9e2bed343be74" } }
+wheels = [{ url = "https://files.pythonhosted.org/packages/67/1e/cdef3dc0bb249e9e7dee433f6ca8796241328f5134c8d0a97056f064590c/workers_runtime_sdk-1.9.7-py3-none-any.whl", upload-time = 2026-11-23T03:46:17Z, size = 41487, hashes = { sha256 = "2bda7f2d640aef09cb7c3d2f3c07ad87e649340b313b80b08a06a85b2202bd1e" } }]

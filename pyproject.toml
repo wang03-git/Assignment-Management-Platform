@@ -1,0 +1,8 @@
+[project]
+name = "workbench-cloud"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = ["fastapi", "pyjwt", "python-dateutil", "icalendar", "tzdata"]
+
+[tool.pywrangler]
+allow-build = true

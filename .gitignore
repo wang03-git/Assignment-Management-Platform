@@ -39,3 +39,12 @@ Thumbs.db
 test-results/
 playwright-report/
 *.db-*
+
+# Python Worker dependencies
+cloud/vendor/
+.pywrangler/
+.venv-workers/
+cloud/domain.py
+cloud/almanac.py
+python_modules/
+cloud/almanac.tmp

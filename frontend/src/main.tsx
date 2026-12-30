@@ -37,7 +37,7 @@ import {
   ArrowRight,
   AlertCircle,
 } from "lucide-react";
-import { api, Data, Kind, Row, local, instant } from "./api";
+import { api, authenticate, Data, Kind, Row, local, instant } from "./api";
 import { Editor, Dialog, Edit, names, states } from "./Editor";
 import "./tokens.css";
 
@@ -101,10 +101,7 @@ function Login({ enter }: { enter: () => void }) {
             wait(true);
             warn("");
             try {
-              await api("auth/" + (register ? "register" : "login"), "POST", {
-                ...Object.fromEntries(new FormData(e.currentTarget)),
-                timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-              });
+              await authenticate(e.currentTarget, register);
               enter();
             } catch (e) {
               warn((e as Error).message);
@@ -147,8 +144,13 @@ function Login({ enter }: { enter: () => void }) {
           </label>
           {register && (
             <label>
-              邀请码（选填）
-              <input name="invite_code" />
+              {import.meta.env.VITE_CLOUD === "true"
+                ? "邀请码（必填）"
+                : "邀请码（选填）"}
+              <input
+                name="invite_code"
+                required={import.meta.env.VITE_CLOUD === "true"}
+              />
             </label>
           )}
           {error && <p role="alert">{error}</p>}

@@ -1,0 +1,244 @@
+from calendar import monthrange
+from datetime import UTC, datetime, timedelta
+from typing import Literal
+
+from dateutil.rrule import DAILY, MONTHLY, WEEKLY, rrule
+from fastapi import HTTPException
+from icalendar import Calendar
+from icalendar import Event as CalendarEvent
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationError,
+    model_validator,
+)
+
+
+class Label(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    name: str = Field(min_length=1, max_length=40)
+    color: str = Field(pattern="^#[0-9a-fA-F]{6}$", default="#ba5278")
+
+
+class Note(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    title: str = Field(min_length=1, max_length=160)
+    description: str = Field(default="", max_length=20000)
+    category_id: str | None = None
+    tags: list[str] = Field(default_factory=list, max_length=40)
+
+
+class Step(BaseModel):
+    title: str = Field(min_length=1, max_length=160)
+    done: bool = False
+
+
+class Task(Note):
+    lead_minutes: Literal[10, 30, 1440] | None = None
+    status: Literal["inbox", "todo", "in_progress", "done", "cancelled"] = "todo"
+    priority: int = Field(default=2, ge=1, le=4)
+    due_at: AwareDatetime | None = None
+    scheduled_start: AwareDatetime | None = None
+    scheduled_end: AwareDatetime | None = None
+    subtasks: list[Step] = Field(default_factory=list, max_length=100)
+
+    @model_validator(mode="after")
+    def check_time(self):
+        if (self.scheduled_start is None) != (self.scheduled_end is None) or (
+            self.scheduled_start
+            and self.scheduled_end
+            and self.scheduled_start >= self.scheduled_end
+        ):
+            raise ValueError("时间段无效")
+        return self
+
+
+class Event(Note):
+    lead_minutes: Literal[10, 30, 1440] | None = None
+    status: Literal["pending", "in_progress", "done"] = "pending"
+    start_at: AwareDatetime
+    end_at: AwareDatetime
+    location: str = Field(default="", max_length=200)
+
+    @model_validator(mode="after")
+    def check_time(self):
+        if self.start_at >= self.end_at:
+            raise ValueError("时间段无效")
+        return self
+
+
+class Reminder(Note):
+    remind_at: AwareDatetime
+    is_read: bool = False
+    severity: Literal["normal", "urgent"] = "normal"
+
+
+models = {
+    "tasks": Task,
+    "events": Event,
+    "reminders": Reminder,
+    "notes": Note,
+    "categories": Label,
+    "tags": Label,
+}
+Kind = Literal["tasks", "events", "reminders", "notes", "categories", "tags"]
+
+
+def utc(dt):
+    return dt.astimezone(UTC).isoformat(timespec="microseconds").replace("+00:00", "Z")
+
+
+def validate_fields(kind, body, old):
+    model = models[kind]
+    try:
+        fields = model.model_validate(
+            {**{k: v for k, v in old.items() if k in model.model_fields}, **body}
+        ).model_dump()
+    except ValidationError:
+        raise HTTPException(422, "请检查必填项、状态及起止时间")
+    for key, value in fields.items():
+        if isinstance(value, datetime):
+            fields[key] = utc(value)
+    if kind == "tasks":
+        fields["completed_at"] = (
+            (old.get("completed_at") or utc(datetime.now(UTC)))
+            if fields["status"] == "done"
+            else None
+        )
+    if fields.get("lead_minutes") and not (
+        fields.get("start_at") or fields.get("scheduled_start") or fields.get("due_at")
+    ):
+        raise HTTPException(422, "提前提醒需要开始或截止时间")
+    return fields
+
+
+def aggregate(day, tz, tasks, events, lunar):
+    first = day.replace(day=1)
+    length = monthrange(day.year, day.month)[1]
+    monday = day - timedelta(days=day.weekday())
+    sunday = monday + timedelta(days=6)
+    days = [
+        {**lunar(first + timedelta(days=i)), "tasks": 0, "events": 0}
+        for i in range(length)
+    ]
+    agenda = {(monday + timedelta(days=i)).isoformat(): [] for i in range(7)}
+
+    today = []
+    week = []
+    for item in tasks + events:
+        if item["status"] == "cancelled":
+            continue
+        task = "due_at" in item
+        start = item.get("scheduled_start") or item.get("start_at")
+        end = item.get("scheduled_end") or item.get("end_at")
+
+        def local(value):
+            return datetime.fromisoformat(value).astimezone(tz).date()
+
+        dates = set()
+        if start:
+            a = max(local(start), min(first, monday))
+            b = min(
+                (datetime.fromisoformat(end) - timedelta(microseconds=1))
+                .astimezone(tz)
+                .date(),
+                max(first + timedelta(days=length - 1), sunday),
+            )
+            dates.update(a + timedelta(days=i) for i in range((b - a).days + 1))
+            for d in dates:
+                if monday <= d <= sunday:
+                    agenda[d.isoformat()].append(
+                        {**item, "kind": "tasks" if task else "events", "time": start}
+                    )
+
+        if task:
+            if item["due_at"]:
+                dates.add(local(item["due_at"]))
+            if not dates and item["completed_at"]:
+                dates.add(local(item["completed_at"]))
+            if day in dates:
+                today.append(item)
+            if any(monday <= d <= sunday for d in dates):
+                week.append(item)
+        for d in dates:
+            if d.replace(day=1) == first:
+                days[d.day - 1]["tasks" if task else "events"] += 1
+
+    def counts(items):
+        return {
+            key: sum(i["status"] == key for i in items)
+            for key in ("done", "in_progress", "todo", "inbox")
+        }
+
+    for group in agenda.values():
+        group.sort(key=lambda i: i["time"])
+    inbox = [
+        i
+        for i in tasks
+        if not i["due_at"]
+        and not i["scheduled_start"]
+        and i["status"] not in ("done", "cancelled")
+    ]
+    return {
+        "agenda": agenda,
+        "calendar": days,
+        "selected": days[day.day - 1],
+        "timeline": agenda[day.isoformat()],
+        "tasks": today,
+        "inbox": inbox,
+        "kpi": {"total": len(today), **counts(today), "inbox": len(inbox)},
+        "week": counts(week),
+        "weekly_tasks": week,
+    }
+
+
+class Repeat(BaseModel):
+    frequency: Literal["daily", "weekdays", "weekly", "monthly"]
+    count: int = Field(ge=2, le=52)
+
+
+def occurrences(fields, rule, tz):
+    if not rule:
+        return [fields]
+    try:
+        repeat = Repeat.model_validate(rule)
+    except ValidationError:
+        raise HTTPException(422, "重复次数须在 2 至 52 之间")
+    start = datetime.fromisoformat(fields["start_at"]).astimezone(tz)
+    duration = datetime.fromisoformat(fields["end_at"]) - start
+    days = None
+    if repeat.frequency == "weekdays":
+        if start.weekday() >= 5:
+            raise HTTPException(422, "工作日重复请从周一至周五开始")
+        days = range(5)
+    freq = {"weekly": WEEKLY, "monthly": MONTHLY}.get(repeat.frequency, DAILY)
+    return [
+        {**fields, "start_at": utc(dt), "end_at": utc(dt.astimezone(UTC) + duration)}
+        for dt in rrule(freq, dtstart=start, byweekday=days, count=repeat.count)
+    ]
+
+
+def format_calendar(items):
+    cal = Calendar()
+    cal.add("prodid", "-//Personal Workbench//CN")
+    cal.add("version", "2.0")
+    for row in items:
+        start = row.get("start_at") or row.get("scheduled_start")
+        if not start or row["status"] == "cancelled":
+            continue
+        item = CalendarEvent()
+        item.add("uid", row["id"] + "@workbench")
+        item.add("dtstamp", datetime.fromisoformat(row["updated_at"]))
+        item.add("summary", row["title"])
+        item.add("dtstart", datetime.fromisoformat(start))
+        item.add(
+            "dtend",
+            datetime.fromisoformat(row.get("end_at") or row["scheduled_end"]),
+        )
+        item.add("description", row["description"])
+        if row.get("location"):
+            item.add("location", row["location"])
+        cal.add_component(item)
+    return cal.to_ical()

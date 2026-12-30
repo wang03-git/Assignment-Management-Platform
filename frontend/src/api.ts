@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 export type Kind =
   "tasks" | "events" | "reminders" | "notes" | "tags" | "categories";
 export type Row = {
@@ -111,4 +112,29 @@ export function instant(value: string, zone: string) {
   const iso = new Date(stamp).toISOString();
   if (local(iso, zone) !== value) throw Error("该时区不存在此时间");
   return iso;
+}
+
+// Production D1 stores a keyed verifier. Only the browser runs the Docker Argon2id parameters.
+export async function authenticate(form: HTMLFormElement, register: boolean) {
+  const fields = Object.fromEntries(new FormData(form));
+  const path = register ? "auth/register" : "auth/login";
+  if (import.meta.env.VITE_CLOUD === "true") {
+    const { argon2id } = await import("hash-wasm");
+    const { salt } = (await api("auth/salt", "POST", {
+      email: fields.email,
+    })) as { salt: string };
+    fields.proof = await argon2id({
+      password: String(fields.password),
+      salt: Uint8Array.from(atob(salt), (c) => c.charCodeAt(0)),
+      memorySize: 65536,
+      iterations: 3,
+      parallelism: 4,
+      hashLength: 32,
+    });
+    delete fields.password;
+  }
+  return api(path, "POST", {
+    ...fields,
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  });
 }
