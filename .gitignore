@@ -34,3 +34,8 @@ uploads/
 Thumbs.db
 .vscode/
 .idea/
+
+# Browser test output and SQLite journals
+test-results/
+playwright-report/
+*.db-*

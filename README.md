@@ -8,7 +8,57 @@
 
 ![个人管理工作台参考设计稿](docs/requirements-assets/reference-dashboard.jpg)
 
-## 核心功能模块
+## 本地运行
+
+目前可运行 Phase 0 和 Phase 1 的本地工作台。使用 Python 3.12、uv、Node.js 24 和 npm。两个终端均从仓库根目录开始。
+
+**终端一 · 后端**
+
+```sh
+cd backend
+uv sync --frozen
+uv run alembic upgrade head
+uv run uvicorn main:app --port 8011
+```
+
+**终端二 · 前端**
+
+```sh
+cd frontend
+npm ci
+npm run dev -- --port 5173
+```
+
+打开 [本地工作台](http://localhost:5173)，点击「还没有账号？注册」。新账号会得到默认分类和标签，任务和日程由你自己添加。开发服务器将同源 `/api` 转发到后端。另见 [健康检查](http://127.0.0.1:8011/api/v1/health) 和 [API 文档](http://127.0.0.1:8011/docs)。
+
+- 本地默认保存至 `backend/dev.db`。可复制根目录 `.env.example` 为 `.env`，按需设置 `DATABASE_URL`、`ALLOW_REGISTRATION`、`INVITE_CODE`。默认开放注册。未设置至少 32 字符的独立随机 `JWT_SECRET_KEY` 时，单进程开发服务使用临时签名密钥。访问令牌有效期 15 分钟，刷新会话最长 30 天。
+- 可选的 `docker compose up` 使用独立的 SQLite 数据卷，前端端口也是 5173。请勿同时启动两套前端。当前仅检查了 YAML 语法，未运行容器。
+
+### 工作台使用
+
+- 按 **N** 或点击「新建任务」。任务按截止日和排程覆盖日显示，同日仅计一次。待安排统计未完成、未取消且无截止或排程时间的任务。周完成率按所选日期所在周的任务去重计算。点击日期查看当日安排，点击月份标题回到今天。
+- 「任务管理」可切换列表与看板、搜索筛选、批量完成、编辑子任务和恢复回收站记录。标签和分类筛选可在任务、日程、笔记和提醒列表间保留。有引用的分类和标签需要先解除关联才能删除。
+- 「日程日历」提供月、周、日视图。桌面端可拖动任务到月历，确认后排入 09:00–10:00。也可以在任务里指定起止时间。创建重复日程会生成 2–52 条独立记录，可逐条编辑。工作日指周一至周五，按月重复时跳过无对应日期的月份。冲突提示仅对照当前所选日已加载的时间轴。导出 `.ics` 包含当前账号的日程和已排程任务。
+- 可新建独立提醒，或在任务和日程中设置提前 10 分钟、30 分钟或 1 天提醒。关联提醒跟随开始时间，没有开始时间时使用截止时间。点击关联提醒打开原记录。打开页面时，铃铛根据已加载的到期未读提醒显示红点。当前仅支持站内提醒。
+- 项目、学习、健康、财务入口暂时打开对应默认分类的任务，生活记录和资料库共用笔记，复盘入口提供基于所选周数据的 Markdown 草稿。独立业务模块和 AI 服务仍待实现。
+
+### 验证与部署边界
+
+在 `backend/` 运行 `uv run pytest -q`、`uv run ruff check .`、`uv run mypy --ignore-missing-imports *.py` 和 `uv run alembic check`。在 `frontend/` 运行 `npm run lint` 和 `npm run build`。
+
+端到端测试需要 Chrome，且会注册测试账号。另开两个终端，在 `backend/` 中执行以下命令启动独立测试库。
+
+```sh
+export DATABASE_URL="sqlite:///$(mktemp -d)/test.db"
+uv run alembic upgrade head
+uv run uvicorn main:app --port 8012
+```
+
+在 `frontend/` 中运行 `API_TARGET=http://127.0.0.1:8012 npm run dev -- --port 5174 --strictPort`，再从该目录执行 `TEST_URL=http://localhost:5174 npm test`。
+
+生产构建生成 PWA 清单和静态资源缓存。业务数据仍需在线访问。根目录 `wrangler.jsonc` 仅描述静态资源，尚不具备完整部署条件。当前 FastAPI 使用本地 SQLite、Argon2 和进程内限流。Python Workers、D1、R2、Cron、免费层 CPU 与读写配额仍需适配和验证。请仅在本机使用开发服务器。
+
+## 核心功能模块（规划）
 
 - **工作台（Dashboard）**：动态问候语、公历与**中国农历**日期、4 项任务 KPI、今日时间安排时间轴、任务分类 Tab、月历排程（含日程圆点）、6 大分类入口、本周完成率环形图、重要提醒与 6 个底部快捷入口。
 - **P0 核心模块**：任务管理、日程日历、分类与「我的标签」、站内/Web Push/可选 Bark 提醒通知、多账号注册与数据隔离（`user_id`）。
@@ -24,7 +74,7 @@
 - **免费实用 AI 接口**：默认推荐 **Cloudflare Workers AI**（免费 10,000 Neurons/天，内网直连），搭配 **Google Gemini API 免费层（Gemini Flash）** 作为长文本/高质量兜底；接口层保持 OpenAI 协议兼容。
 - **账号模式**：支持多账号注册（可通过 `ALLOW_REGISTRATION` 与可选 `INVITE_CODE` 控制），所有查询强制按 `user_id` 隔离。
 
-## 目录规划
+## 目录结构
 
 ```text
 Assignment-Management-Platform/
@@ -32,8 +82,8 @@ Assignment-Management-Platform/
 │   ├── requirements.md          # 由 Google Docs 同步的需求文档（PRD V1.1）
 │   └── requirements-assets/     # 文档内嵌图片资源
 ├── sync/                        # Google Docs → GitHub 实时同步 Worker（参考 Cooking-Menu）
-├── backend/                     # （待 Phase 0 创建）Python FastAPI 后端
-├── frontend/                    # （待 Phase 0 创建）React + Vite + Tailwind PWA 前端
+├── backend/                     # Python FastAPI 后端
+├── frontend/                    # React + Vite + Tailwind PWA 前端
 ├── .env.example                 # 环境变量模板（严禁提交真实密钥）
 ├── AGENTS.md                    # 开发与提交流程约定（对齐 Cooking-Menu）
 └── README.md                    # 本说明与更新日志
@@ -59,6 +109,12 @@ Assignment-Management-Platform/
 ## 更新日志
 
 每次完成改动时，同步更新使用说明和本节。最新记录排在最前。
+
+### 2026-12-30 · 本地开发环境与核心工作台
+
+- 新增 FastAPI、SQLite 迁移、多账号注册登录和 React 响应式工作台。用户可按账号管理任务、日程、分类、标签、提醒与笔记，查看农历、时间轴、月历标记、周进度及周报草稿。
+- 支持批量完成、回收站、拖拽排程、重复日程与日历导出。补充本地启动、测试、PWA 构建与配置说明。
+- 已在独立测试库验证迁移，4 个 pytest 测试、Ruff、mypy、ESLint、TypeScript 与前端生产构建通过。Chrome 端到端测试覆盖注册、勾选、刷新、日程、提醒、切月、周视图、导出、退出与重新登录，并检查 1360、800、390 像素宽度下页面无横向溢出。未部署云端或验证真机。
 
 ### 2026-12-30 · 初始化仓库与 V1.1 需求文档
 

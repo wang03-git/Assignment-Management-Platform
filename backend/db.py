@@ -1,0 +1,103 @@
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    Index,
+    Integer,
+    MetaData,
+    String,
+    Table,
+    UniqueConstraint,
+    create_engine,
+)
+from sqlalchemy import Column as C
+
+load_dotenv(Path(__file__).resolve().parents[1] / ".env")
+engine = create_engine(os.getenv("DATABASE_URL", "sqlite:///./dev.db"))
+metadata = MetaData()
+
+
+def common():
+    return [
+        C("id", String, primary_key=True),
+        C("user_id", String, nullable=False),
+        C("created_at", String),
+        C("updated_at", String),
+    ]
+
+
+users = Table(
+    "users",
+    metadata,
+    C("id", String, primary_key=True),
+    C("email", String, unique=True),
+    C("password_hash", String),
+    C("display_name", String),
+    C("greeting_motto", String),
+    C("timezone", String),
+)
+sessions = Table("sessions", metadata, *common(), C("expires", Integer))
+tables = {}
+for kind in ("tags", "categories"):
+    tables[kind] = Table(
+        kind,
+        metadata,
+        *common(),
+        C("name", String),
+        C("color", String),
+        UniqueConstraint("user_id", "name"),
+    )
+fields_by_kind: dict[str, list[C]] = {
+    "tasks": [
+        C("status", String),
+        C("lead_minutes", Integer),
+        C("priority", Integer),
+        C("due_at", String),
+        C("scheduled_start", String),
+        C("scheduled_end", String),
+        C("completed_at", String),
+        C("subtasks", JSON),
+    ],
+    "events": [
+        C("status", String),
+        C("lead_minutes", Integer),
+        C("start_at", String),
+        C("end_at", String),
+        C("location", String),
+    ],
+    "reminders": [
+        C("remind_at", String),
+        C("source", String),
+        C("is_read", Boolean),
+        C("severity", String),
+    ],
+    "notes": [],
+}
+for kind, fields in fields_by_kind.items():
+    table = Table(
+        kind,
+        metadata,
+        *common(),
+        C("title", String),
+        C("description", String),
+        C("category_id", String),
+        C("tags", JSON),
+        C("deleted_at", String),
+        *fields,
+    )
+    tables[kind] = table
+    Index(f"ix_{kind}_owner", table.c.user_id, table.c.deleted_at, table.c.created_at)
+Index("ix_tasks_due", tables["tasks"].c.user_id, tables["tasks"].c.due_at)
+Index("ix_tasks_start", tables["tasks"].c.user_id, tables["tasks"].c.scheduled_start)
+Index(
+    "ix_events_start",
+    tables["events"].c.user_id,
+    tables["events"].c.start_at,
+    tables["events"].c.end_at,
+)
+Index(
+    "ix_reminders_time", tables["reminders"].c.user_id, tables["reminders"].c.remind_at
+)

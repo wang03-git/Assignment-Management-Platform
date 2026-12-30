@@ -1,0 +1,114 @@
+export type Kind =
+  "tasks" | "events" | "reminders" | "notes" | "tags" | "categories";
+export type Row = {
+  id: string;
+  title: string;
+  description: string;
+  status: string;
+  category_id: string;
+  tags: string[];
+  due_at: string;
+  scheduled_start: string;
+  scheduled_end: string;
+  start_at: string;
+  end_at: string;
+  location: string;
+  priority: number;
+  subtasks: { title: string; done: boolean }[];
+  remind_at: string;
+  source?: "tasks" | "events";
+  lead_minutes?: number;
+  severity: string;
+  is_read: boolean;
+  name: string;
+  color: string;
+  kind?: Kind;
+};
+export type Day = {
+  date: string;
+  weekday: string;
+  lunar: string;
+  holiday: string;
+  term: string;
+  tasks: number;
+  events: number;
+};
+export type Data = {
+  me: {
+    id: string;
+    email: string;
+    display_name: string;
+    greeting_motto: string;
+    timezone: string;
+  };
+  today: string;
+  hour: number;
+  selected: Day;
+  calendar: Day[];
+  agenda: Record<string, Row[]>;
+  timeline: Row[];
+  tasks: Row[];
+  inbox: Row[];
+  week: Record<string, number>;
+  weekly_tasks: Row[];
+  kpi: Record<string, number>;
+  tags: Row[];
+  categories: Row[];
+  reminders: Row[];
+};
+let token = "",
+  account = "";
+export async function api(
+  path: string,
+  method = "GET",
+  body?: unknown,
+  retry = true,
+): Promise<unknown> {
+  const response = await fetch("/api/v1/" + path, {
+    method,
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: "Bearer " + token,
+    },
+    body: JSON.stringify(body),
+  });
+  if (response.status === 401 && retry && !path.startsWith("auth/")) {
+    await api("auth/refresh", "POST");
+    return api(path, method, body, false);
+  }
+  if (response.ok && path === "calendar/export.ics") return response.blob();
+  const json = await response.json();
+  if (!response.ok) {
+    if (response.status === 401 && path === "auth/refresh")
+      window.dispatchEvent(new Event("expired"));
+    throw Error(json.error?.message || "请求失败");
+  }
+  if (path === "auth/logout") token = account = "";
+  if (path === "auth/refresh" && account && account !== json.data.user_id) {
+    token = account = "";
+    window.dispatchEvent(new Event("expired"));
+    throw Error("账号已切换，请重新登录");
+  }
+  if (json.data.access_token) account = json.data.user_id;
+  if (json.data.access_token) token = json.data.access_token;
+  return json.data;
+}
+export function local(iso: string, zone: string) {
+  return iso
+    ? new Date(iso)
+        .toLocaleString("sv-SE", { timeZone: zone })
+        .replace(" ", "T")
+        .slice(0, 16)
+    : "";
+}
+export function instant(value: string, zone: string) {
+  if (!value) return null;
+  const guess = Date.parse(value + "Z");
+  let stamp = guess;
+  for (let i = 0; i < 3; i++)
+    stamp +=
+      guess - Date.parse(local(new Date(stamp).toISOString(), zone) + "Z");
+  const iso = new Date(stamp).toISOString();
+  if (local(iso, zone) !== value) throw Error("该时区不存在此时间");
+  return iso;
+}
