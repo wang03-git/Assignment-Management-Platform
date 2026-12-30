@@ -32,7 +32,19 @@ npm run dev -- --port 5173
 打开 [本地工作台](http://localhost:5173)，点击「还没有账号？注册」。新账号会得到默认分类和标签，任务和日程由你自己添加。开发服务器将同源 `/api` 转发到后端。另见 [健康检查](http://127.0.0.1:8011/api/v1/health) 和 [API 文档](http://127.0.0.1:8011/docs)。
 
 - 本地默认保存至 `backend/dev.db`。可复制根目录 `.env.example` 为 `.env`，按需设置 `DATABASE_URL`、`ALLOW_REGISTRATION`、`INVITE_CODE`。默认开放注册。未设置至少 32 字符的独立随机 `JWT_SECRET_KEY` 时，单进程开发服务使用临时签名密钥。访问令牌有效期 15 分钟，刷新会话最长 30 天。
-- 可选的 `docker compose up` 使用独立的 SQLite 数据卷，前端端口也是 5173。请勿同时启动两套前端。当前仅检查了 YAML 语法，未运行容器。
+### Docker Compose 启动
+
+在仓库根目录执行以下命令。使用 Docker Desktop 或其他已启动的 Docker 引擎时可跳过 Colima 命令。首次使用 Colima 时，下面的命令让工作台虚拟机只读挂载前后端目录。
+
+```sh
+colima start --profile workbench --cpu 2 --memory 3 --disk 25 --mount "$PWD/backend" --mount "$PWD/frontend"
+docker compose up -d --wait
+docker compose ps
+```
+
+- 默认地址为 `http://127.0.0.1:5173`。与本地 Vite 并行运行时，在根目录未纳入 Git 的 `.env` 中设置 `FRONTEND_PORT=5175`，重新执行启动命令后打开 [Docker 工作台](http://127.0.0.1:5175)。两个版本使用不同的 SQLite 数据库，账号和数据各自独立。
+- 前端健康检查通过 Vite 代理请求后端的 `/api/v1/health`。启动失败时用 `docker compose logs --tail 50` 检查。首次启动会下载镜像及依赖，需要联网。
+- `docker compose stop` 可停止服务。使用 Colima 时可再执行 `colima stop --profile workbench`。重启电脑后执行 `colima start --profile workbench` 和 `docker compose up -d --wait`。请保留名为 `data` 的 Compose 数据卷，`docker compose down -v` 会删除容器版数据库。
 
 ### 工作台使用
 
@@ -109,6 +121,12 @@ Assignment-Management-Platform/
 ## 更新日志
 
 每次完成改动时，同步更新使用说明和本节。最新记录排在最前。
+
+### 2026-12-30 · Docker 运行环境与并行开发
+
+- 为 Compose 增加可配置的本机端口和前端代理健康检查，支持本地版与容器版同时运行。补充启动、停止和数据卷说明。
+- 在 Apple Silicon Mac 上使用 Colima 与 Docker Compose 启动两端，重启虚拟机后再次通过健康检查。独立 Compose 测试卷上的 Chrome 端到端测试通过，测试卷已清理。
+- 使用独立 Node.js 24 和 npm 验证前端 lint、生产构建，后端 4 个测试通过。Wrangler 静态资源预检通过，未部署云端。
 
 ### 2026-12-30 · 本地开发环境与核心工作台
 

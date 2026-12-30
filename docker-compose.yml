@@ -26,7 +26,11 @@ services:
       - ./frontend:/app:ro
       - /app/node_modules
     ports:
-      - "127.0.0.1:5173:5173"
+      - "127.0.0.1:${FRONTEND_PORT:-5173}:5173"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173/api/v1/health').then(async r => { if (!r.ok || (await r.json()).data.status !== 'ok') process.exit(1) })"]
+      interval: 5s
+      retries: 30
     depends_on:
       backend:
         condition: service_healthy
