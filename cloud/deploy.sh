@@ -8,3 +8,7 @@ if [ ! -s cloud/almanac.py ] || [ backend/build_calendar.py -nt cloud/almanac.py
 fi
 (cd frontend && npm ci --no-audit --no-fund && VITE_CLOUD=true npm run build)
 pywrangler deploy "$@"
+for arg in "$@"; do
+  if [ "$arg" = "--dry-run" ]; then exit 0; fi
+done
+(cd pages && wrangler pages deploy --branch main)

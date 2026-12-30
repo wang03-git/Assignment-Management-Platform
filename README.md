@@ -1,10 +1,10 @@
 # Assignment Management Platform · 个人管理工作台
 
-面向个人与小家庭的「工作·学习·生活·成长」一体化效率工作台。Web + PWA 先行，已部署至 **Cloudflare Workers + D1**，后续平滑封装部署至 **iOS 原生 App**。
+面向个人与小家庭的「工作·学习·生活·成长」一体化效率工作台。Web + PWA 先行，已部署至 **Cloudflare Pages + Workers + D1**，后续平滑封装部署至 **iOS 原生 App**。
 
 **[V1.1 需求文档（仓库镜像）](docs/requirements.md)** · **[Google Docs 在线 PRD](https://docs.google.com/document/d/1rAi0tuPhLzBU8Yd8OElfFYb6RcL_dOOdAbljJ2TJD0Q/edit)** · [技术选型](#技术选型与架构) · [文档同步](#需求文档与实时同步) · [开发阶段](#开发阶段规划) · [更新日志](#更新日志)
 
-## [打开云端工作台](https://assignment-management-platform.hellokitty-kitchen.workers.dev/)
+## [打开云端工作台](https://assignment-management-platform.pages.dev/)
 
 使用迁移前的邮箱和密码重新登录。新账号注册需要邀请码。迁移只复制一次账号、分类、标签和业务记录，原有登录会话不会迁移。云端使用 D1，Docker 使用独立的 SQLite 数据卷，后续修改不会互相同步。关闭本机 Docker 不影响云端使用。
 
@@ -72,13 +72,13 @@ uv run uvicorn main:app --port 8012
 
 在 `frontend/` 中运行 `API_TARGET=http://127.0.0.1:8012 npm run dev -- --port 5174 --strictPort`，再从该目录执行 `TEST_URL=http://localhost:5174 npm test`。
 
-生产构建生成 PWA 清单和静态资源缓存。业务数据仍需在线访问。仅在本机使用开发服务器。线上使用 Python Workers + FastAPI、Workers Static Assets 和 D1。当前提供站内提醒，尚未接入 R2、系统推送或 AI 服务，未进行免费层并发负载测试。
+生产构建生成 PWA 清单和静态资源缓存。业务数据仍需在线访问。仅在本机使用开发服务器。线上使用 Python Workers + FastAPI、Cloudflare Pages 和 D1。当前提供站内提醒，尚未接入 R2、系统推送或 AI 服务，未进行免费层并发负载测试。
 
 ### 更新 Cloudflare 部署
 
-1. 安装 Node.js 24、npm、uv 和 Wrangler。使用 `uv tool install workers-py --python 3.12` 安装 pywrangler。执行 `wrangler login`，确认有 Workers 脚本与 D1 的写入权限。
-2. 在仓库根目录确认 `wrangler.jsonc` 中的 Worker 和 D1 绑定指向目标环境。重新部署现有服务使用 `./cloud/deploy.sh`。该命令构建云端前端、准备共享 Python 逻辑与农历表，并通过 pywrangler 发布。仅验证构建可追加 `--dry-run`。普通的 `npm run build` 面向本地后端，不能直接替代云端构建。
-3. 访问 [健康检查](https://assignment-management-platform.hellokitty-kitchen.workers.dev/api/v1/health)，并验证登录和任务读写。发布不会重建 D1 或导入 Docker 数据。数据库结构变更需另行执行对应迁移。
+1. 安装 Node.js 24、npm、uv 和 Wrangler。使用 `uv tool install workers-py --python 3.12` 安装 pywrangler。执行 `wrangler login`，确认有 Workers 脚本、Pages 和 D1 的写入权限。
+2. 在仓库根目录确认 `wrangler.jsonc` 中的 Worker 和 D1 绑定指向目标环境。重新部署现有服务使用 `./cloud/deploy.sh`。该命令构建云端前端、准备共享 Python 逻辑与农历表，先发布内部 Worker，再将前端和 API 转发函数发布到 Pages 的 main 分支。检查 `pages/wrangler.jsonc` 中的 API 服务绑定是否指向该 Worker。仅验证 Worker 构建并跳过 Pages 发布可追加 `--dry-run`。普通的 `npm run build` 面向本地后端，不能直接替代云端构建。
+3. 访问 [健康检查](https://assignment-management-platform.pages.dev/api/v1/health)，并验证登录和任务读写。发布不会重建 D1 或导入 Docker 数据。数据库结构变更需另行执行对应迁移。
 
 **初次迁移到新的空库**时，先在仓库外的受限目录内保留 SQLite 一致性备份。准备独立随机的 `JWT_SECRET_KEY`、`PASSWORD_PEPPER` 和 `INVITE_CODE`，保存在专用 JSON 文件并通过 `--secrets-file` 注入 Worker。不要将文件或导出结果提交到 Git。不要直接替换 `PASSWORD_PEPPER`，否则已迁移的账号无法登录。
 
@@ -101,7 +101,7 @@ wrangler d1 execute "$NEW_DATABASE" --remote --file "$PRIVATE_SQL"
 ## 技术选型与架构
 
 - **后端主语言**：`Python 3.12` + `FastAPI`（运行于 Cloudflare Python Workers；本地开发使用 FastAPI + SQLite）。
-- **前端与 PWA（方案 A）**：`React 18` + `Vite` + `TypeScript` + `Tailwind CSS` + `vite-plugin-pwa`。静态页面通过 Cloudflare Pages / Workers Assets 分发（不消耗 Worker CPU 额度），并支持通过 **Capacitor iOS** 封装为原生 iOS App。
+- **前端与 PWA（方案 A）**：`React 18` + `Vite` + `TypeScript` + `Tailwind CSS` + `vite-plugin-pwa`。静态页面通过 Cloudflare Pages 分发（不消耗 Worker CPU 额度），并支持通过 **Capacitor iOS** 封装为原生 iOS App。
 - **数据库与存储**：`Cloudflare D1`（Serverless SQLite，免费 500 万读/10 万写/天、5 GB）+ `Cloudflare R2`（免费 10 GB 对象存储，零流量费）。
 - **定时提醒**：`Cloudflare Cron Triggers` + Web Push（VAPID）+ 可选 Bark iOS 推送。
 - **免费实用 AI 接口**：默认推荐 **Cloudflare Workers AI**（免费 10,000 Neurons/天，内网直连），搭配 **Google Gemini API 免费层（Gemini Flash）** 作为长文本/高质量兜底；接口层保持 OpenAI 协议兼容。
@@ -140,6 +140,11 @@ Assignment-Management-Platform/
 ## 更新日志
 
 每次完成改动时，同步更新使用说明和本节。最新记录排在最前。
+
+### 2026-12-31 · 工作台独立域名
+
+- 启用 `assignment-management-platform.pages.dev`，关闭工作台原来的 workers.dev 公开入口。请更新书签并重新登录，原账号与 D1 数据不变。
+- Pages 通过内部服务绑定转发同源 API 请求。已验证新地址首页、数据库健康检查、注册、刷新和重新登录，旧地址首页及 API 均返回 404。临时账号已清理。
 
 ### 2026-12-30 · Cloudflare 上线与 Docker 数据迁移
 

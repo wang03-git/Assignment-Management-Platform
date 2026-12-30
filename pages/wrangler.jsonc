@@ -1,0 +1,8 @@
+{
+  "name": "assignment-management-platform",
+  "compatibility_date": "2026-12-17",
+  "pages_build_output_dir": "../frontend/dist",
+  "services": [
+    { "binding": "API", "service": "assignment-management-platform" }
+  ]
+}

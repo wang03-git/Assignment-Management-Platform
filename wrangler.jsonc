@@ -2,23 +2,26 @@
   "name": "assignment-management-platform",
   "main": "cloud/entry.py",
   "compatibility_date": "2026-12-17",
-  "compatibility_flags": ["python_workers"],
-  "workers_dev": true,
+  "compatibility_flags": [
+    "python_workers"
+  ],
+  "workers_dev": false,
   "preview_urls": false,
-  "assets": {
-    "directory": "./frontend/dist",
-    "binding": "ASSETS",
-    "run_worker_first": ["/api/*"],
-    "not_found_handling": "single-page-application"
-  },
-  "d1_databases": [{
-    "binding": "DB",
-    "database_name": "assignment-management-platform",
-    "database_id": "d9ccd28c-c74e-4b3c-a008-d5777f440be1"
-  }],
-  "ratelimits": [{
-    "name": "AUTH_LIMIT",
-    "namespace_id": "7015",
-    "simple": {"limit": 24, "period": 60}
-  }]
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "assignment-management-platform",
+      "database_id": "d9ccd28c-c74e-4b3c-a008-d5777f440be1"
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "AUTH_LIMIT",
+      "namespace_id": "7015",
+      "simple": {
+        "limit": 24,
+        "period": 60
+      }
+    }
+  ]
 }
