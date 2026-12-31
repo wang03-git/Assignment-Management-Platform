@@ -1,0 +1,12 @@
+{
+ "name":"amp-web-services",
+ "main":"index.js",
+ "compatibility_date":"2026-12-17",
+ "workers_dev":false,"preview_urls":false,
+ "services":[{"binding":"API","service":"assignment-management-platform"}],
+ "d1_databases":[{"binding":"DB","database_name":"assignment-management-platform","database_id":"d9ccd28c-c74e-4b3c-a008-d5777f440be1"}],
+ "r2_buckets":[{"binding":"FILES","bucket_name":"amp-private-files"}],
+ "ai":{"binding":"AI"},
+ "triggers":{"crons":["* * * * *"]},
+ "ratelimits":[{"name":"LIMIT","namespace_id":"7016","simple":{"limit":10,"period":60}}]
+}

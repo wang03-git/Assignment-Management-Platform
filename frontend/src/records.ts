@@ -1,4 +1,4 @@
-import { api, Data, Row } from "./api";
+import { api, cloud, Data, Row } from "./api";
 export const modules = [
   "projects",
   "learning",
@@ -25,6 +25,9 @@ export type Entry = Omit<Row, "kind"> & {
   minutes: number;
   target: number;
   metric: number;
+  duration_min?: number;
+  quality?: number;
+  calories?: number;
   unit: string;
   items: Row["subtasks"];
   mood: number;
@@ -59,7 +62,43 @@ export async function backup(d: Data, ext: string) {
   };
   for (const name of collections)
     data[name] = [...(await all(name)), ...(await all(name, "&trash=true"))];
-  const json = JSON.stringify(data, null, 2);
+  if (cloud) {
+    const history: { id: number }[] = [];
+    let more = true;
+    while (more) {
+      const page = (await api(
+        "ai/export?from=" + (history.at(-1)?.id || 0),
+      )) as { id: number }[];
+      history.push(...page);
+      more = page.length === 100;
+    }
+    data.ai_history = history;
+    const files: {
+      path: string;
+      name: string;
+      size: number;
+      content?: string;
+    }[] = [];
+    let cursor = "";
+    do {
+      const page = (await api(
+        "files/manifest?cursor=" + encodeURIComponent(cursor),
+      )) as { cursor: string; files: typeof files };
+      files.push(...page.files);
+      cursor = page.cursor;
+    } while (cursor);
+    for (const file of files) {
+      const blob = (await api("files/" + file.path)) as Blob;
+      file.content = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(Error("附件备份失败"));
+        reader.readAsDataURL(blob);
+      });
+    }
+    data.files = files;
+  }
+  const json = ext === "json" ? JSON.stringify(data, null, 2) : "";
   download(
     "workbench-" + d.today + "." + ext,
     ext === "json"

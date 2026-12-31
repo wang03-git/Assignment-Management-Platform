@@ -3,7 +3,7 @@ test.use({ channel: "chrome" });
 test("注册、任务完成、刷新、日程和月历", async ({ page }) => {
   const url = process.env.TEST_URL;
   if (!url) throw Error("请指定使用独立测试数据库的 TEST_URL");
-  const email = "desk" + Date.now() + "@example.org";
+  const email = process.env.TEST_EMAIL || "desk" + Date.now() + "@example.org";
   const password = crypto.randomUUID();
   await page.goto(url);
   const button = (name: string) =>
@@ -12,6 +12,8 @@ test("注册、任务完成、刷新、日程和月历", async ({ page }) => {
   await page.getByLabel("昵称").fill("小丽");
   await page.getByLabel("邮箱").fill(email);
   await page.getByLabel("密码").fill(password);
+  if (process.env.TEST_INVITE)
+    await page.getByLabel("邀请码").fill(process.env.TEST_INVITE);
   await button("创建账号").click();
   await button("新建任务").click();
   await page.getByLabel("标题").fill("完成项目方案");

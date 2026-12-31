@@ -36,7 +36,7 @@ class Step(BaseModel):
 
 
 class Task(Note):
-    lead_minutes: Literal[10, 30, 1440] | None = None
+    lead_minutes: Literal[10, 15, 30, 1440] | None = None
     status: Literal["inbox", "todo", "in_progress", "done", "cancelled"] = "todo"
     priority: int = Field(default=2, ge=1, le=4)
     due_at: AwareDatetime | None = None
@@ -56,7 +56,7 @@ class Task(Note):
 
 
 class Event(Note):
-    lead_minutes: Literal[10, 30, 1440] | None = None
+    lead_minutes: Literal[10, 15, 30, 1440] | None = None
     status: Literal["pending", "in_progress", "done"] = "pending"
     start_at: AwareDatetime
     end_at: AwareDatetime
@@ -94,6 +94,9 @@ class Study(Entry):
 
 
 class Health(Entry):
+    duration_min: int | None = Field(default=None, ge=1, le=1440)
+    calories: int | None = Field(default=None, ge=0, le=100000)
+    quality: int | None = Field(default=None, ge=1, le=5)
     metric: float = Field(ge=0, le=10000000, allow_inf_nan=False)
     unit: str = Field(min_length=1, max_length=16)
 
@@ -279,6 +282,18 @@ def occurrences(fields, rule, tz):
         repeat = Repeat.model_validate(rule)
     except ValidationError:
         raise HTTPException(422, "重复次数须在 2 至 52 之间")
+    if "entry_date" in fields:
+        if fields["kind"] != "家务" or repeat.frequency == "weekdays":
+            raise HTTPException(422, "仅家务可按日、周或月重复")
+        freq = {"weekly": WEEKLY, "monthly": MONTHLY}.get(repeat.frequency, DAILY)
+        return [
+            {**fields, "entry_date": dt.date().isoformat()}
+            for dt in rrule(
+                freq,
+                dtstart=datetime.fromisoformat(fields["entry_date"]),
+                count=repeat.count,
+            )
+        ]
     start = datetime.fromisoformat(fields["start_at"]).astimezone(tz)
     duration = datetime.fromisoformat(fields["end_at"]) - start
     days = None

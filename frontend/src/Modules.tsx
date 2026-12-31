@@ -1,7 +1,8 @@
+import { Files } from "./Extras";
 import { useState, useEffect } from "react";
 import Markdown from "react-markdown";
 import Papa from "papaparse";
-import { Data, api, local } from "./api";
+import { Data, api, local, instant } from "./api";
 import { Dialog, names } from "./Editor";
 import {
   all,
@@ -99,6 +100,20 @@ function Ledger({ rows }: { rows: Entry[] }) {
         收入 {money(total(rows, "收入"))} · 支出 {money(total(rows, "支出"))} ·
         储蓄 {money(total(rows, "储蓄"))}
       </h2>
+      <div className="bar filters">
+        {["收入", "支出", "储蓄"].map((k) => (
+          <label key={k}>
+            {k}
+            <progress
+              max={Math.max(
+                1,
+                ...["收入", "支出", "储蓄"].map((x) => total(rows, x)),
+              )}
+              value={total(rows, k)}
+            />
+          </label>
+        ))}
+      </div>
       {groups.map((g) => {
         const group = rows.filter((r) => r.group_name === g);
         return (
@@ -163,6 +178,8 @@ export function Modules({
     [body, write] = useState(""),
     [date, setDate] = useState(d.today),
     [kind, choose] = useState("");
+  const [folder, changeFolder] = useState(""),
+    [repeat, setRepeat] = useState("");
   const linked = ["projects", "learning", "kb"].includes(name);
   const draft = "kb:" + d.me.id + ":" + (edit?.id || "new");
   useEffect(() => {
@@ -218,6 +235,9 @@ export function Modules({
   const visible = rows.filter(
     (r) =>
       matches(r) &&
+      (!folder ||
+        r.group_name === folder ||
+        r.group_name.startsWith(folder + "/")) &&
       (!day || r.entry_date === day) &&
       (!mood || String(r.mood) === mood),
   );
@@ -226,6 +246,7 @@ export function Modules({
     .flatMap(([k, list]) => list.map((r) => ({ ...r, sourceName: k })));
   function start(r: Partial<Entry> = {}) {
     warn("");
+    setRepeat("");
     open(r);
     choose(r.kind || options[name][0]);
     setDate(
@@ -301,7 +322,21 @@ export function Modules({
       tags: f.getAll("tags"),
       category_id: field("category_id") || null,
     };
+    if (repeat) {
+      payload.repeat = { frequency: repeat, count: Number(field("count")) };
+      delete payload.count;
+    }
+    if (name === "health_logs") {
+      for (const key of ["duration_min", "quality", "calories"])
+        payload[key] = field(key) || null;
+    }
     if (linked) payload.links = f.getAll("links");
+    if (name === "kb")
+      payload.group_name = field("group_name")
+        .split("/")
+        .map((v) => v.trim())
+        .filter(Boolean)
+        .join("/");
     if (name === "finance") {
       payload.amount_cents = cents(field("amount"));
       delete payload.amount;
@@ -324,6 +359,28 @@ export function Modules({
       payload,
     );
   }
+  async function schedule(r: Entry, time: string) {
+    const start = instant(r.entry_date + "T" + time, d.me.timezone)!;
+    const event = (await api("events", "POST", {
+      title: r.title,
+      start_at: start,
+      end_at: new Date(Date.parse(start) + r.minutes * 60000).toISOString(),
+      tags: r.tags,
+      category_id: r.category_id,
+    })) as Entry;
+    try {
+      await api("learning/" + r.id, "PATCH", { links: [...r.links, event.id] });
+    } catch {
+      await api("events/" + event.id, "DELETE");
+      throw Error("关联失败，已撤回排程");
+    }
+  }
+  const folders = new Set<string>();
+  if (name === "kb")
+    for (const r of rows) {
+      const parts = r.group_name.split("/").filter(Boolean);
+      parts.forEach((_, i) => folders.add(parts.slice(0, i + 1).join("/")));
+    }
   const checklist = name === "life" ? "items" : "milestones";
   return (
     <section className="module">
@@ -497,6 +554,26 @@ export function Modules({
                 .join(" · ")}
             </h2>
           )}
+          {name === "kb" && (
+            <div className="bar filters">
+              <button onClick={() => changeFolder("")}>全部资料</button>
+              <select
+                aria-label="文件夹"
+                value={folder}
+                onChange={(e) => changeFolder(e.target.value)}
+              >
+                <option value="">所有文件夹</option>
+                {Array.from(folders)
+                  .sort()
+                  .map((f) => (
+                    <option key={f} value={f}>
+                      {"　".repeat(f.split("/").length - 1)}↳ {f}
+                    </option>
+                  ))}
+              </select>
+              {folder && <b>{folder}</b>}
+            </div>
+          )}
           {!visible.length && <p className="empty">暂无记录</p>}
           <div className="records">
             {visible.map((r) => {
@@ -522,6 +599,10 @@ export function Modules({
                   {name === "health_logs" && (
                     <b>
                       {r.metric} {r.unit}
+                      {r.duration_min != null &&
+                        " · " + r.duration_min + " 分钟"}
+                      {r.calories != null && " · " + r.calories + " 千卡"}
+                      {r.quality != null && " · 睡眠质量 " + r.quality + "/5"}
                     </b>
                   )}
                   {name === "learning" && (
@@ -606,6 +687,31 @@ export function Modules({
                     ) : (
                       <>
                         <button onClick={() => start(r)}>编辑</button>
+                        {name === "learning" && (
+                          <button
+                            disabled={busy}
+                            onClick={() => {
+                              const time = prompt(
+                                "将学习排入 " +
+                                  r.entry_date +
+                                  " 的时间轴，输入开始时间 HH:mm",
+                                "09:00",
+                              );
+                              if (time) run(() => schedule(r, time));
+                            }}
+                          >
+                            排入日程
+                          </button>
+                        )}
+                        {name === "reviews" && (
+                          <button
+                            onClick={() =>
+                              download(r.title + ".md", r.description)
+                            }
+                          >
+                            导出报告
+                          </button>
+                        )}
                         {name === "life" && (
                           <button
                             onClick={() =>
@@ -676,13 +782,48 @@ export function Modules({
               </label>
               <label>
                 类型
-                <select value={kind} onChange={(e) => choose(e.target.value)}>
+                <select
+                  value={kind}
+                  onChange={(e) => {
+                    setRepeat("");
+                    choose(e.target.value);
+                  }}
+                >
                   {options[name].map((k) => (
                     <option key={k}>{k}</option>
                   ))}
                 </select>
               </label>
             </div>
+            {name === "life" && kind === "家务" && !edit.id && (
+              <div className="pair">
+                <label>
+                  重复
+                  <select
+                    value={repeat}
+                    onChange={(e) => setRepeat(e.target.value)}
+                  >
+                    <option value="">不重复</option>
+                    <option value="daily">每天</option>
+                    <option value="weekly">每周</option>
+                    <option value="monthly">每月</option>
+                  </select>
+                </label>
+                {repeat && (
+                  <label>
+                    总次数
+                    <input
+                      name="count"
+                      type="number"
+                      min={2}
+                      max={52}
+                      required
+                      defaultValue={4}
+                    />
+                  </label>
+                )}
+              </div>
+            )}
             {name !== "reviews" && (
               <label>
                 {
@@ -701,7 +842,7 @@ export function Modules({
                   name="group_name"
                   maxLength={100}
                   required={name === "finance"}
-                  defaultValue={edit.group_name}
+                  defaultValue={edit.group_name ?? folder}
                 />
               </label>
             )}
@@ -759,10 +900,59 @@ export function Modules({
                   <input
                     name="unit"
                     required
-                    defaultValue={edit.unit || "分钟"}
+                    key={kind}
+                    defaultValue={
+                      edit.kind === kind
+                        ? edit.unit
+                        : (
+                            {
+                              睡眠: "小时",
+                              体重: "kg",
+                              喝水: "ml",
+                              饮食: "份",
+                              习惯: "次",
+                            } as Record<string, string>
+                          )[kind] || "分钟"
+                    }
                   />
                 </label>
               </div>
+            )}
+            {name === "health_logs" && kind === "运动" && (
+              <div className="pair">
+                <label>
+                  时长（分钟，可选）
+                  <input
+                    type="number"
+                    name="duration_min"
+                    min={1}
+                    max={1440}
+                    defaultValue={edit.duration_min ?? ""}
+                  />
+                </label>
+                <label>
+                  消耗（千卡，可选）
+                  <input
+                    type="number"
+                    name="calories"
+                    min={0}
+                    max={100000}
+                    defaultValue={edit.calories ?? ""}
+                  />
+                </label>
+              </div>
+            )}
+            {name === "health_logs" && kind === "睡眠" && (
+              <label>
+                睡眠质量（1–5）
+                <input
+                  type="number"
+                  min={1}
+                  max={5}
+                  name="quality"
+                  defaultValue={edit.quality ?? ""}
+                />
+              </label>
             )}
             {name === "life" && (
               <label>
@@ -871,6 +1061,9 @@ export function Modules({
                 </label>
               ))}
             </div>
+            {edit.id && ["life", "kb"].includes(name) && (
+              <Files path={name + "/" + edit.id} />
+            )}
             {linked && !!refs.length && (
               <details>
                 <summary>关联记录</summary>

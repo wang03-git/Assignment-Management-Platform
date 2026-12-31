@@ -1,7 +1,9 @@
 /// <reference types="vite/client" />
+import { remember, cached, enqueue, forget, replay } from "./offline";
 export type Kind =
   "tasks" | "events" | "reminders" | "notes" | "tags" | "categories";
 export type Row = {
+  updated_at?: string;
   id: string;
   title: string;
   description: string;
@@ -57,41 +59,87 @@ export type Data = {
   categories: Row[];
   reminders: Row[];
 };
+export const cloud =
+  typeof window !== "undefined" && import.meta.env.VITE_CLOUD === "true";
 let token = "",
-  account = "";
+  account =
+    cloud && !navigator.onLine
+      ? localStorage.getItem("offline-user") || ""
+      : "";
+export async function sync(user: string) {
+  if (!cloud || !navigator.onLine || account !== user) return false;
+  if (!token) await api("auth/refresh", "POST");
+  return replay(user, async (p, m, b) => {
+    if (account !== user || !navigator.onLine) throw Error("同步暂停");
+    return api(p, m, b);
+  });
+}
+export function complete(id: string, status: string, updated?: string) {
+  if (cloud && !navigator.onLine)
+    return enqueue(account, id, false, { status }, updated);
+  return api("tasks/" + id, "PATCH", { status });
+}
 export async function api(
   path: string,
   method = "GET",
   body?: unknown,
   retry = true,
 ): Promise<unknown> {
+  if (cloud && !navigator.onLine) {
+    if (method === "GET") return cached(account, path);
+    if (method === "POST" && path === "tasks")
+      return enqueue(account, crypto.randomUUID(), true, body as Partial<Row>);
+    throw Error("请联网后操作");
+  }
+  const owner = account;
   const response = await fetch("/api/v1/" + path, {
+    signal: path === "ai/chat" ? AbortSignal.timeout(35000) : undefined,
     method,
     headers: {
-      "Content-Type": "application/json",
+      ...(body instanceof File
+        ? { "Content-Type": body.type }
+        : { "Content-Type": "application/json" }),
       Authorization: "Bearer " + token,
     },
-    body: JSON.stringify(body),
+    body: body instanceof File ? body : JSON.stringify(body),
   });
   if (response.status === 401 && retry && !path.startsWith("auth/")) {
     await api("auth/refresh", "POST");
     return api(path, method, body, false);
   }
+  if (response.ok && path === "ai/chat") return response.body;
+  if (
+    response.ok &&
+    path.startsWith("files/") &&
+    !response.headers.get("content-type")?.startsWith("application/json")
+  )
+    return response.blob();
   if (response.ok && path === "calendar/export.ics") return response.blob();
   const json = await response.json();
   if (!response.ok) {
-    if (response.status === 401 && path === "auth/refresh")
+    if (response.status === 401 && path === "auth/refresh") {
+      localStorage.removeItem("offline-user");
       window.dispatchEvent(new Event("expired"));
+    }
     throw Error(json.error?.message || "请求失败");
   }
-  if (path === "auth/logout") token = account = "";
+  if (path === "auth/logout") {
+    token = account = "";
+    localStorage.removeItem("offline-user");
+    await forget(owner).catch(() => {});
+  }
   if (path === "auth/refresh" && account && account !== json.data.user_id) {
     token = account = "";
     window.dispatchEvent(new Event("expired"));
     throw Error("账号已切换，请重新登录");
   }
   if (json.data.access_token) account = json.data.user_id;
-  if (json.data.access_token) token = json.data.access_token;
+  if (json.data.access_token) {
+    token = json.data.access_token;
+    if (cloud) localStorage.setItem("offline-user", account);
+  }
+  if (cloud && owner === account && method === "GET")
+    await remember(owner, path, json.data).catch(() => {});
   return json.data;
 }
 export function local(iso: string, zone: string) {

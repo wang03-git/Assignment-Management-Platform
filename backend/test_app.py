@@ -153,7 +153,7 @@ def test_modules(client):
     for name, fields in {
         "projects": {"kind": "进行中", "milestones": [{"title": "一期"}]},
         "learning": {"kind": "阅读", "minutes": 15},
-        "health_logs": {"kind": "运动", "metric": 22, "unit": "分钟"},
+        "health_logs": {"kind": "运动", "metric": 22, "unit": "分钟", "calories": 160},
         "life": {"kind": "日记", "items": [{"title": "苹果"}]},
         "finance": cash,
         "kb": {"kind": "书签", "url": "https://example.org"},
@@ -173,3 +173,19 @@ def test_modules(client):
     register(client, "bob")
     for path in paths:
         assert client.get(path).status_code == 404
+
+
+def test_household_repeat(client):
+    register(client)
+    fields = {
+        "kind": "家务",
+        "title": "清洁",
+        "entry_date": "2026-12-29",
+        "repeat": {"frequency": "weekly", "count": 2},
+    }
+    assert client.post("life", json=fields).is_success
+    assert [r["entry_date"] for r in client.get("life").json()["data"]] == [
+        "2026-12-29",
+        "2027-01-05",
+    ]
+    assert client.post("life", json={**fields, "kind": "日记"}).status_code == 422

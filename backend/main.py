@@ -457,7 +457,7 @@ def import_finance(body: list[dict], user=authenticated):
 @app.post(api + "/{kind}", status_code=201)
 def create(kind: Kind, body: dict, user=authenticated):
     with engine.begin() as db:
-        rule = body.pop("repeat", None) if kind == "events" else None
+        rule = body.pop("repeat", None) if kind in ("events", "life") else None
         fields = validate(db, user, kind, body, {})
         records = (
             occurrences(fields, rule, zone(profile(db, user)["timezone"]))

@@ -858,3 +858,87 @@ footer {
 .module .filters label {
   max-width: 100%;
 }
+.assistant {
+  display: grid;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.assistant .filters {
+  margin: 0;
+}
+.assistant article,
+.chat {
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--bg-canvas);
+}
+.chat {
+  max-height: 210px;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+.chat p {
+  margin: 0.5rem 0;
+}
+.desk > [role="status"] {
+  padding: 10px;
+  background: var(--color-primary-soft);
+  margin-bottom: 12px;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-canvas: #151922;
+  --bg-sidebar: #1a202c;
+  --bg-surface: #222937;
+  --color-primary: #f698bd;
+  --color-primary-soft: #47273a;
+  --text-primary: #f9f4f7;
+  --text-secondary: #c2c7d1;
+  --border-subtle: #485166;
+  --accent: #f7accc;
+  --color-danger: #ff9595;
+  background: #151922;
+}
+[data-theme="dark"]
+  :is(
+    dialog,
+    section,
+    aside,
+    footer,
+    input:not([type="checkbox"]),
+    textarea,
+    select,
+    .metrics button,
+    .progress-ring div,
+    .login,
+    .desk,
+    .board > div,
+    .cats button,
+    .quick button,
+    .toast
+  ) {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+[data-theme="dark"]
+  :is(
+    button.active,
+    button:hover,
+    .tabs button,
+    .chip,
+    .day,
+    .row:hover,
+    .selected
+  ) {
+  background: var(--color-primary-soft);
+  color: var(--text-primary);
+}
+[data-theme="dark"] .primary {
+  background: #953c65;
+  color: white;
+}
+@media (max-width: 767px) {
+  .desk {
+    padding-top: calc(15px + env(safe-area-inset-top));
+  }
+}

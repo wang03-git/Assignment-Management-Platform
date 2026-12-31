@@ -6,7 +6,11 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: "autoUpdate",
-      workbox: { navigateFallbackDenylist: [/^\/api\//] },
+      workbox: {
+        importScripts: ["/push.js"],
+        globPatterns: ["**/*.{js,css,html,svg,png,webmanifest}"],
+        navigateFallbackDenylist: [/^\/api\//],
+      },
       manifest: {
         name: "个人管理工作台",
         short_name: "工作台",
@@ -14,7 +18,12 @@ export default defineConfig({
         theme_color: "#fdf0f4",
         background_color: "#fdf0f4",
         display: "standalone",
-        icons: [{ src: "/rose.svg", sizes: "any", type: "image/svg+xml" }],
+        icons: [192, 512].map((size) => ({
+          src: "/icon-" + size + ".png",
+          sizes: size + "x" + size,
+          type: "image/png",
+          purpose: "any maskable",
+        })),
       },
     }),
   ],

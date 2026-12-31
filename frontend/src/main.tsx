@@ -1,3 +1,5 @@
+import { Assistant } from "./Assistant";
+import { Avatar, unsubscribe } from "./Extras";
 import { Modules } from "./Modules";
 import { useEffect, useState, useRef, type CSSProperties } from "react";
 import { createRoot } from "react-dom/client";
@@ -38,7 +40,17 @@ import {
   ArrowRight,
   AlertCircle,
 } from "lucide-react";
-import { api, authenticate, Data, Kind, Row, local, instant } from "./api";
+import {
+  sync,
+  complete,
+  api,
+  authenticate,
+  Data,
+  Kind,
+  Row,
+  local,
+  instant,
+} from "./api";
 import { Editor, Dialog, Edit, names, states } from "./Editor";
 import "./tokens.css";
 
@@ -254,6 +266,42 @@ function Desk({
   const [view, switchView] = useState("月"),
     [batch, pick] = useState<string[]>([]),
     [selecting, selectMode] = useState(false);
+  const [notice, notify] = useState("");
+  useEffect(() => {
+    let active = true;
+    async function reconnect() {
+      if (!navigator.onLine) {
+        notify("离线浏览 · 新任务和勾选将在联网后同步");
+        return;
+      }
+      try {
+        notify("");
+        if ((await sync(d.me.id)) && active) await load();
+      } catch (e) {
+        if (active)
+          notify("同步暂停 · " + (e as Error).message + " · 点击重试");
+      }
+    }
+    reconnect();
+    window.addEventListener("online", reconnect);
+    window.addEventListener("offline", reconnect);
+    return () => {
+      active = false;
+      window.removeEventListener("online", reconnect);
+      window.removeEventListener("offline", reconnect);
+    };
+  }, [d.me.id]);
+  useEffect(() => {
+    const match = location.hash.match(
+      /^#(tasks|events|reminders)\/([a-f0-9-]+)$/,
+    );
+    if (match) {
+      history.replaceState(null, "", location.pathname);
+      api(match[1] + "/" + match[2])
+        .then((row) => open({ kind: match[1] as Kind, row: row as Row }))
+        .catch((e) => warn(e.message));
+    }
+  }, []);
   const [clock, tickClock] = useState(Date.now);
   useEffect(() => {
     const timer = setInterval(() => tickClock(Date.now()), 15000);
@@ -412,13 +460,17 @@ function Desk({
         done = r.status === "done",
         cat = d.categories.find((c) => c.id === r.category_id);
       const tick = () =>
-        perform(
-          k + "/" + r.id,
-          "PATCH",
-          k === "reminders"
-            ? { is_read: !r.is_read }
-            : { status: done ? (k === "tasks" ? "todo" : "pending") : "done" },
-        );
+        k === "tasks"
+          ? complete(r.id, done ? "todo" : "done", r.updated_at)
+              .then(refresh)
+              .catch((e) => warn(e.message))
+          : perform(
+              k + "/" + r.id,
+              "PATCH",
+              k === "reminders"
+                ? { is_read: !r.is_read }
+                : { status: done ? "pending" : "done" },
+            );
       const check = (
         <button
           className={"tick " + (done || r.is_read ? "checked" : "")}
@@ -706,7 +758,7 @@ function Desk({
       <main className="desk">
         <header>
           <button className="avatar" onClick={() => open({ kind: "me" })}>
-            {me.display_name[0]}
+            <Avatar user={me.id} initial={me.display_name[0]} />
           </button>
           <div className="greet">
             <h1>
@@ -740,6 +792,16 @@ function Desk({
             <Settings />
           </button>
         </header>
+        {notice && (
+          <button
+            role="status"
+            onClick={() => {
+              if (navigator.onLine) location.reload();
+            }}
+          >
+            {notice}
+          </button>
+        )}
         {page === 0 && (
           <>
             <div className="metrics">
@@ -1183,7 +1245,13 @@ function Desk({
               }
             />
           ) : panel === "AI 助手" ? (
-            <p>尚未接入 AI 服务。可在快捷入口生成本周工作汇报草稿。</p>
+            <Assistant
+              d={d}
+              done={() => {
+                pop("");
+                refresh();
+              }}
+            />
           ) : (
             <>
               {rows(kpi[labels.indexOf(panel)], "tasks")}
@@ -1202,6 +1270,7 @@ function Desk({
             refresh();
           }}
           logout={async () => {
+            await unsubscribe().catch(() => {});
             await api("auth/logout", "POST");
             exit();
           }}

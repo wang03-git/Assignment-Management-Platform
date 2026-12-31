@@ -9,12 +9,18 @@ from calendar import monthrange
 from datetime import UTC, datetime, timedelta
 from datetime import date as Date
 from hashlib import sha256
-from uuid import uuid4
+from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import asgi
 import jwt
 from almanac import DAYS
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
+from workers import WorkerEntrypoint
+
 from domain import (
     Kind,
     aggregate,
@@ -24,11 +30,6 @@ from domain import (
     utc,
     validate_fields,
 )
-from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
-from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
-from workers import WorkerEntrypoint
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 api = "/api/v1"
@@ -637,7 +638,18 @@ async def import_finance(body: list[dict], ctx=auth):
 @app.post(api + "/{kind}", status_code=201)
 async def create(kind: Kind, body: dict, ctx=auth):
     db, user = ctx
-    rule = body.pop("repeat", None) if kind == "events" else None
+    rule = body.pop("repeat", None) if kind in ("events", "life") else None
+    key = uid()
+    if kind == "tasks" and "client_id" in body:
+        try:
+            key = str(UUID(str(body.pop("client_id"))))
+        except ValueError:
+            raise HTTPException(422, "无效同步编号")
+        existing = await rows(
+            db, "SELECT * FROM tasks WHERE user_id=? AND id=?", user, key
+        )
+        if existing:
+            return ok(existing[0])
     fields = await fields_for(db, user, kind, body, {})
     records = (
         occurrences(fields, rule, zone((await profile(db, user))["timezone"]))
@@ -645,7 +657,6 @@ async def create(kind: Kind, body: dict, ctx=auth):
         else [fields]
     )
     writes = []
-    key = uid()
     for i, fields in enumerate(records):
         row = dict(
             id=uid() if i else key,
@@ -665,6 +676,13 @@ async def create(kind: Kind, body: dict, ctx=auth):
 async def edit(kind: Kind, key: str, body: dict, ctx=auth):
     db, user = ctx
     old = await lookup(db, user, kind, key)
+    if (
+        kind == "tasks"
+        and body.pop("base_version", old["updated_at"]) != old["updated_at"]
+    ):
+        if body == {"status": old["status"]}:
+            return ok(old)
+        raise HTTPException(409, "云端任务已有更新，请确认状态")
     fields = await fields_for(db, user, kind, body, old)
     fields["updated_at"] = now()
     row = {**old, **fields}

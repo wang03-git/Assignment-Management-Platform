@@ -11,4 +11,5 @@ pywrangler deploy "$@"
 for arg in "$@"; do
   if [ "$arg" = "--dry-run" ]; then exit 0; fi
 done
+(cd services && npm ci --no-audit --no-fund && wrangler deploy)
 (cd pages && wrangler pages deploy --branch main)

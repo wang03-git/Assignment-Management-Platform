@@ -80,7 +80,13 @@ fields_by_kind: dict[str, list[C]] = {
 for kind, extras in {
     "projects": [C("end_date", String), C("milestones", JSON)],
     "learning": [C("minutes", Integer), C("target", Integer)],
-    "health_logs": [C("metric", Float), C("unit", String)],
+    "health_logs": [
+        C("metric", Float),
+        C("unit", String),
+        C("duration_min", Integer),
+        C("calories", Integer),
+        C("quality", Integer),
+    ],
     "life": [C("items", JSON), C("mood", Integer)],
     "finance": [C("amount_cents", Integer)],
     "kb": [C("url", String)],

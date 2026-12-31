@@ -72,6 +72,14 @@ export function logUpdate(readme, count, date = new Date()) {
   return readme.slice(0, at) + entry + readme.slice(at)
 }
 
+// Google sometimes drops every inline code span and escapes the same punctuation.
+export function lostInlineFormatting(current, exported) {
+  const span = /(?<!\x60)\x60([^\x60\n]+)\x60(?!\x60)/g
+  if (exported.match(span) || (current.match(span)?.length || 0) < 5) return false
+  const unescape = text => text.replace(/\\([:_#+&*.\-])/g, '$1')
+  return unescape(current.replace(span, '$1')) === unescape(exported)
+}
+
 export async function sync(token, request = fetch) {
   const { markdown, assets, bytes } = await download(request)
   if (!token) return { status: 'awaiting_token', bytes: bytes.length, images: assets.size }
@@ -100,6 +108,13 @@ export async function sync(token, request = fetch) {
   const files = new Map(snapshot.tree.filter(f => f.type === 'blob').map(f => [f.path, f.sha]))
   const missing = [...assets].filter(([name]) => !files.has('docs/' + name))
   if (!missing.length && files.get(TARGET_PATH) === await blobId(bytes)) return { status: 'unchanged' }
+
+  if (!missing.length && files.has(TARGET_PATH) && !/\x60[^\x60\n]+\x60/.test(markdown)) {
+    const old = await github('/git/blobs/' + files.get(TARGET_PATH))
+    if (old.encoding !== 'base64') throw Error('Invalid PRD encoding')
+    const current = new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(atob(old.content), c => c.charCodeAt(0)))
+    if (lostInlineFormatting(current, markdown)) return { status: 'unchanged' }
+  }
 
   const readme = await github('/git/blobs/' + files.get('README.md'))
   if (readme.encoding !== 'base64') throw Error('Invalid README encoding')

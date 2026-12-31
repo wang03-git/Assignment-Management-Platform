@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import worker, { blobId, download, logUpdate, splitExport, sync } from './worker.js'
+import worker, { lostInlineFormatting, blobId, download, logUpdate, splitExport, sync } from './worker.js'
 
 const body = '# 个人管理工作台\n' + '需求内容'.repeat(30) + '\n![][image1]\n[image1]: <data:image/png;base64,YWJj>'
 const source = () => new Response(body, { headers: { 'Content-Type': 'text/x-markdown' } })
@@ -72,4 +72,12 @@ test('image failure preserves main, concurrent updates never force-push', async 
   const conflict = mock({[image]:'picture'},'refs/heads/main')
   await assert.rejects(sync('mock',conflict.request),/409/)
   assert.equal(conflict.writes.at(-1)[1].force,false)
+})
+
+test('skip Google export formatting loss but keep substantive edits', () => {
+  const original = '版本 ' + '\x60user_id\x60 和 \x60#fff\x60 '.repeat(4)
+  const plain = '版本 ' + 'user\\_id 和 \\#fff '.repeat(4)
+  assert.equal(lostInlineFormatting(original, plain), true)
+  assert.equal(lostInlineFormatting(original, plain.replace('fff','000')), false)
+  assert.equal(lostInlineFormatting(original, original.replaceAll('user_id','userID')), false)
 })

@@ -1,0 +1,130 @@
+import { test, expect } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+test.use({ channel: "chrome" });
+test("离线重放、附件和 AI 确认", async ({ page, context }) => {
+  test.skip(!process.env.TEST_INVITE, "仅使用隔离的云端测试账号");
+  test.setTimeout(300000);
+  page.setDefaultTimeout(30000);
+  const btn = (name: string) =>
+    page.getByRole("button", { name, exact: true }).first();
+  const dialog = page.getByRole("dialog");
+  page.on("pageerror", (e) => console.error(e.message));
+  page.on("response", (r) => {
+    if (r.status() >= 400) console.log(r.status(), new URL(r.url()).pathname);
+  });
+  page.on("dialog", (d) => d.accept());
+  await page.goto(process.env.TEST_URL!);
+  await btn("还没有账号？注册").click();
+  await page.getByLabel("邮箱").fill(process.env.TEST_EMAIL!);
+  await page.getByLabel("密码").fill(crypto.randomUUID());
+  await page.getByLabel("邀请码").fill(process.env.TEST_INVITE!);
+  await btn("创建账号").click();
+  async function task(title: string) {
+    await btn("新建任务").click();
+    await dialog.getByLabel("标题").fill(title);
+    await btn("保存").click();
+    await expect(page.locator(".desk")).toContainText(title, {
+      timeout: 12000,
+    });
+  }
+  await task("断网前");
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  await context.setOffline(true);
+  await btn("切换完成 断网前").click();
+  await expect(page.locator(".done").first()).toContainText("断网前");
+  await task("离线录入");
+  await page.reload();
+  await page.locator(".desk").waitFor({ timeout: 30000 });
+  await expect(page.locator(".desk")).toContainText("离线录入");
+  const saved = page.waitForResponse(
+    (r) =>
+      r.url().endsWith("/tasks") && r.request().method() === "POST" && r.ok(),
+  );
+  await context.setOffline(false);
+  await saved;
+  await page.reload();
+  await page.locator(".desk").waitFor({ timeout: 30000 });
+  await expect(page.locator(".done").first()).toContainText("断网前");
+  await expect(page.locator(".desk")).toContainText("离线录入");
+  console.log("offline OK");
+  await btn("资料知识库").click();
+  await btn("新建记录").click();
+  await dialog.getByLabel("标题").fill("测试读书会");
+  await dialog.getByLabel("Markdown").fill("本周的读书会地点是榕树厅。");
+  await btn("保存").click();
+  await btn("编辑").click();
+  await page.getByLabel("上传附件").setInputFiles("public/icon-192.png");
+  const download = page.waitForEvent("download");
+  await page.getByText("下载 icon-192.png").click();
+  expect(await readFile(await (await download).path())).toEqual(
+    await readFile("public/icon-192.png"),
+  );
+  await btn("删除附件").click();
+  await expect(btn("删除附件")).toHaveCount(0);
+  await btn("关闭").click();
+  console.log("files OK");
+  await btn("设置").click();
+  await page.getByLabel("上传头像").setInputFiles("public/icon-192.png");
+  await expect(page.getByAltText("头像")).toBeVisible({ timeout: 30000 });
+  const backup = page.waitForEvent("download", { timeout: 60000 });
+  await btn("导出 JSON 备份").click();
+  const exported = JSON.parse(
+    await readFile(await (await backup).path(), "utf8"),
+  );
+  expect(exported.files).toHaveLength(1);
+  expect(exported.files[0].content).toBe(
+    "data:image/png;base64," +
+      (await readFile("public/icon-192.png")).toString("base64"),
+  );
+  await btn("删除附件").click();
+  await expect(btn("删除附件")).toHaveCount(0);
+  await btn("关闭").click();
+  console.log("avatar and backup OK");
+  await btn("AI 助手").click();
+  const mode = page.getByLabel("助手模式");
+  await mode.selectOption("快速录入");
+  const input = page.getByLabel("指令");
+  await input.fill("记一笔午餐支出 12.50 元，分类餐饮");
+  let writes = 0;
+  page.on("request", (r) => {
+    if (r.url().endsWith("/actions/confirm")) writes++;
+  });
+  await btn("发送").click();
+  await expect(btn("确认创建")).toBeVisible({ timeout: 60000 });
+  expect(writes).toBe(0);
+  await expect(dialog).toContainText("12.50");
+  await btn("确认创建").click();
+  await expect(dialog).toHaveCount(0, { timeout: 10000 });
+  expect(writes).toBe(1);
+  await btn("财务管理").click();
+  await expect(page.locator(".records")).toContainText("12.50", {
+    timeout: 10000,
+  });
+  console.log("AI confirm OK");
+  await btn("AI 助手").click();
+  await mode.selectOption("资料问答");
+  await input.fill("读书会地点在哪里？");
+  await btn("发送").click();
+  await expect(dialog.locator("p.whitespace-pre-wrap")).toContainText(
+    "榕树厅",
+    { timeout: 60000 },
+  );
+  await expect(dialog).toContainText("[1] 测试读书会");
+  await expect(mode).toBeEnabled({ timeout: 60000 });
+  await mode.selectOption("工作周报");
+  await input.fill("用三句话总结，保留任务原名");
+  await btn("生成草稿").click();
+  await expect(btn("确认保存到复盘")).toBeVisible({ timeout: 60000 });
+  console.log(
+    "report source",
+    (await dialog.getByRole("alert").count()) ? "template" : "stream",
+  );
+  await expect(page.getByLabel("报告草稿")).toHaveValue(/断网前/);
+  await btn("确认保存到复盘").click();
+  await expect(dialog).toHaveCount(0);
+  await btn("复盘总结").click();
+  await expect(page.locator(".records")).toContainText("断网前");
+  console.log("weekly report OK");
+});

@@ -1,0 +1,11 @@
+CREATE TABLE push_subscriptions(endpoint TEXT PRIMARY KEY,user_id TEXT NOT NULL,subscription TEXT NOT NULL,joined TEXT NOT NULL);
+CREATE INDEX push_owner ON push_subscriptions(user_id);
+CREATE INDEX push_due ON reminders(remind_at,user_id) WHERE deleted_at IS NULL AND is_read=0;
+CREATE TABLE push_log(endpoint TEXT,reminder TEXT,stamp TEXT,PRIMARY KEY(endpoint,reminder,stamp));
+CREATE INDEX push_expiry ON push_log(stamp);
+CREATE INDEX task_completions ON tasks(user_id,completed_at);
+CREATE INDEX study_day ON learning(user_id,entry_date);
+CREATE INDEX health_day ON health_logs(user_id,entry_date);
+CREATE INDEX finance_day ON finance(user_id,entry_date);
+CREATE TABLE ai_history(id INTEGER PRIMARY KEY,user_id TEXT NOT NULL,question TEXT NOT NULL,answer TEXT NOT NULL);
+CREATE INDEX history_owner ON ai_history(user_id,id);

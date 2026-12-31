@@ -1,3 +1,4 @@
+import { Push, References, Files } from "./Extras";
 import { backup } from "./records";
 import { useState, useRef, useEffect, ReactNode } from "react";
 import { X, Trash2, Plus } from "lucide-react";
@@ -144,6 +145,8 @@ export function Editor({
         {kind === "me" ? (
           <>
             <small>{d.me.email}</small>
+            <Files path={"avatar/" + d.me.id} />
+            <Push />
             <label>
               主题
               <select
@@ -155,6 +158,7 @@ export function Editor({
               >
                 <option value="">樱花粉</option>
                 <option value="sea">海蓝</option>
+                <option value="dark">深色</option>
               </select>
             </label>
             <div className="bar">
@@ -326,6 +330,7 @@ export function Editor({
                 >
                   <option value="">不提醒</option>
                   <option value="10">提前 10 分钟</option>
+                  <option value="15">提前 15 分钟</option>
                   <option value="30">提前 30 分钟</option>
                   <option value="1440">提前 1 天</option>
                 </select>
@@ -375,6 +380,8 @@ export function Editor({
                 defaultValue={r?.description}
               />
             </label>
+            {task && r && <References row={r} />}
+            {kind === "notes" && r && <Files path={path} />}
             {task && (
               <>
                 {steps.map((s, i) => (
