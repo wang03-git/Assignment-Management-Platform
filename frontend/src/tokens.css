@@ -7,10 +7,10 @@
   --bg-surface: white;
   --color-primary: #e05a8d;
   --color-primary-soft: #fbe3ec;
-  --color-success: #2e9b5f;
-  --color-danger: #d93025;
+  --color-success: #23794a;
+  --color-danger: #b62324;
   --text-primary: #2c2a2e;
-  --text-secondary: #726673;
+  --text-secondary: #625667;
   --border-subtle: #f2dce4;
   --radius-card: 16px;
   --radius-pill: 9999px;
@@ -46,7 +46,7 @@ button {
 }
 button:hover:not(:disabled) {
   color: var(--accent);
-  background: #fceaf1;
+  background: var(--color-primary-soft);
 }
 button:focus-visible,
 input:focus,
@@ -142,6 +142,11 @@ textarea {
   width: 100%;
   min-width: 0;
   font: inherit;
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-secondary);
+  opacity: 1;
 }
 input[type="color"] {
   height: 46px;
@@ -332,7 +337,7 @@ header svg {
 .stats {
   justify-content: space-between;
 }
-.bar > button,
+.bar > button:not(.primary, .add),
 .foot {
   font-size: 13px;
   color: var(--text-secondary);
@@ -444,7 +449,7 @@ header svg {
 }
 .add {
   padding: 8px 14px;
-  background: #fff0f5;
+  background: var(--color-primary-soft);
   color: var(--accent);
   font-size: 13px;
 }
@@ -609,7 +614,7 @@ i {
 }
 .board .row {
   flex-wrap: wrap;
-  background: white;
+  background: var(--bg-surface);
   margin: 10px 0;
   padding: 10px;
 }
@@ -757,7 +762,7 @@ footer {
     font-size: 12px;
     gap: 4px;
     width: 18%;
-    color: #783853;
+    color: var(--accent);
   }
   dialog {
     margin: auto auto 0;
@@ -933,7 +938,17 @@ footer {
   background: var(--color-primary-soft);
   color: var(--text-primary);
 }
-[data-theme="dark"] .primary {
+[data-theme="dark"] aside svg {
+  color: var(--accent);
+}
+[data-theme="dark"] .checked:not(.timed .checked) svg {
+  color: var(--bg-surface);
+}
+[data-theme="dark"] .tabs .active,
+[data-theme="dark"] .days .selected,
+[data-theme="dark"] aside button.active,
+[data-theme="dark"] .primary,
+[data-theme="dark"] .primary:hover:not(:disabled) {
   background: #953c65;
   color: white;
 }

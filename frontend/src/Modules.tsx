@@ -3,7 +3,7 @@ import { openDraft } from "./drafts";
 import { useState, useEffect, useRef } from "react";
 import Markdown from "react-markdown";
 import Papa from "papaparse";
-import { Data, confirmSlot, api, local, instant } from "./api";
+import { Data, Row, confirmSlot, api, local, instant } from "./api";
 import { Dialog, names } from "./Editor";
 import {
   all,
@@ -148,12 +148,18 @@ function Ledger({ rows }: { rows: Entry[] }) {
   );
 }
 export default function Modules({
+  entry,
+  action,
+  showTasks,
   page,
   nav,
   d,
   tag,
   rev,
 }: {
+  entry?: Row;
+  action?: string;
+  showTasks: () => void;
   page: number;
   nav: string[];
   d: Data;
@@ -161,7 +167,11 @@ export default function Modules({
   rev: number;
 }) {
   const name = modules[page - 3],
-    title = nav[page] || "# " + d.tags.find((t) => t.id === tag)?.name;
+    goal = entry?.name === "长期目标",
+    work = entry?.name === "工作规划",
+    goalId = d.categories.find((c) => c.name === "长期目标")?.id,
+    title =
+      entry?.name || nav[page] || "# " + d.tags.find((t) => t.id === tag)?.name;
   const label = (key: string) =>
     nav[modules.indexOf(key) + 3] && modules.includes(key)
       ? nav[modules.indexOf(key) + 3]
@@ -233,6 +243,11 @@ export default function Modules({
       .toLowerCase()
       .includes(q.trim().toLowerCase());
   const rows = (data[name] || [])
+    .filter((r) =>
+      goal || (entry && !action)
+        ? r.category_id === entry?.id
+        : !work || !goalId || r.category_id !== goalId,
+    )
     .filter((r) => name !== "finance" || r.entry_date.startsWith(month))
     .sort((a, b) => b.entry_date.localeCompare(a.entry_date));
   const visible = rows.filter(
@@ -396,13 +411,18 @@ export default function Modules({
       const parts = r.group_name.split("/").filter(Boolean);
       parts.forEach((_, i) => folders.add(parts.slice(0, i + 1).join("/")));
     }
+  const editingGoal = edit?.id ? !!goalId && edit.category_id === goalId : goal;
   const checklist = name === "life" ? "items" : "milestones";
   return (
     <section className="module">
       <div className="bar">
-        <h2>{title}</h2>
+        <h2>
+          {title}
+          {entry && title !== nav[page] && <small>{nav[page]}</small>}
+        </h2>
         {!tag && (
           <div className="bar">
+            {entry && <button onClick={showTasks}>分类任务</button>}
             <button onClick={() => bin(!trash)}>
               {trash ? "返回记录" : "回收站"}
             </button>
@@ -412,7 +432,7 @@ export default function Modules({
                 disabled={!data[name]}
                 onClick={() => start()}
               >
-                新建记录
+                新建{action || "记录"}
               </button>
             )}
           </div>
@@ -503,6 +523,7 @@ export default function Modules({
                           )
                             throw Error("请按导出格式提供 1–50 行记录");
                           const batch = csv.data.map((r) => ({
+                            category_id: entry?.id ?? null,
                             entry_date: r.日期,
                             kind: r.类型,
                             group_name: r.分类,
@@ -619,6 +640,7 @@ export default function Modules({
               );
               const tasks = related.filter((t) => t.sourceName === "tasks");
               const steps = r[checklist];
+              const stepsDone = steps?.filter((s) => s.done).length;
               const progress = tasks.length
                 ? Math.round(
                     (tasks.filter((t) => t.status === "done").length * 100) /
@@ -662,6 +684,20 @@ export default function Modules({
                     </p>
                   )}
                   {name === "life" && <small>心情 {"★".repeat(r.mood)}</small>}
+                  {name === "projects" &&
+                    goalId &&
+                    r.category_id === goalId &&
+                    !!steps.length && (
+                      <div>
+                        里程碑完成{" "}
+                        {Math.round((100 * stepsDone) / steps.length)}%{" "}
+                        <progress
+                          aria-label="里程碑完成进度"
+                          value={stepsDone}
+                          max={steps.length}
+                        />
+                      </div>
+                    )}
                   {name === "projects" && progress !== null && (
                     <div>
                       任务完成 {progress}%{" "}
@@ -707,7 +743,13 @@ export default function Modules({
                   {d.tags
                     .filter((t) => r.tags.includes(t.id))
                     .map((t) => (
-                      <span key={t.id} style={{ color: t.color }}>
+                      <span
+                        key={t.id}
+                        style={{
+                          borderInlineStart: "3px solid " + t.color,
+                          paddingInline: "4px",
+                        }}
+                      >
                         #{t.name}{" "}
                       </span>
                     ))}
@@ -878,7 +920,9 @@ export default function Modules({
                 {
                   (
                     {
-                      projects: "项目组",
+                      projects: editingGoal
+                        ? "目标周期（年度、季度等）"
+                        : "项目组",
                       learning: "课程或书名",
                       health_logs: "运动类型或习惯名称",
                       life: "分组",
@@ -905,7 +949,7 @@ export default function Modules({
             )}
             {name === "projects" && (
               <label>
-                结束日期
+                {editingGoal ? "目标截止日期" : "结束日期"}
                 <input
                   type="date"
                   name="end_date"
@@ -1073,7 +1117,9 @@ export default function Modules({
               {name === "kb"
                 ? "Markdown 正文"
                 : name === "projects"
-                  ? "项目目标"
+                  ? editingGoal
+                    ? "达成标准"
+                    : "项目目标"
                   : "备注"}
               <textarea
                 name="description"
@@ -1096,7 +1142,14 @@ export default function Modules({
             )}
             <label>
               所属分类
-              <select name="category_id" defaultValue={edit.category_id || ""}>
+              <select
+                name="category_id"
+                defaultValue={
+                  edit.id
+                    ? edit.category_id || ""
+                    : (edit.category_id ?? entry?.id ?? "")
+                }
+              >
                 <option value="">无</option>
                 {d.categories.map((c) => (
                   <option key={c.id} value={c.id}>

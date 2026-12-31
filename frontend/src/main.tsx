@@ -97,14 +97,17 @@ const shortcuts = [
   "资料库",
   "AI 助手",
 ];
-const defaults = [
-  "工作规划",
-  "学习成长",
-  "健康管理",
-  "生活事务",
-  "财务管理",
-  "长期目标",
-];
+const categoryViews: Record<
+  string,
+  { page: number; hint: string; action: string }
+> = {
+  工作规划: { page: 3, hint: "项目 · 汇报 · 协同", action: "项目" },
+  学习成长: { page: 4, hint: "英语 · 专业 · 证书", action: "学习记录" },
+  健康管理: { page: 5, hint: "运动 · 饮食 · 睡眠", action: "健康记录" },
+  生活事务: { page: 6, hint: "购物 · 家务 · 出行", action: "生活记录" },
+  财务管理: { page: 7, hint: "收支 · 预算 · 储蓄", action: "账目" },
+  长期目标: { page: 3, hint: "目标周期 · 里程碑 · 进度", action: "目标" },
+};
 const labels = ["今日任务", "已完成", "进行中", "待安排"];
 const kinds: Kind[] = ["tasks", "events", "notes", "reminders"];
 function Login({ enter }: { enter: () => void }) {
@@ -264,6 +267,8 @@ function Desk({
   const [edit, open] = useState<Edit>(),
     [menu, show] = useState(false),
     [page, go] = useState(0),
+    [entry, setEntry] = useState<Row>(),
+    [picker, setPicker] = useState<Row>(),
     [tab, choose] = useState(""),
     [panel, pop] = useState(""),
     [error, warn] = useState("");
@@ -425,11 +430,14 @@ function Desk({
     show(false);
     pop("");
   }
-  function navigate(i: number) {
+  function navigate(i: number, source?: Row) {
     show(false);
     if (i === 1) browse("tasks");
     else if (i === 10) pop("AI 助手");
-    else go(i);
+    else {
+      setEntry(source);
+      go(i);
+    }
   }
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -544,7 +552,10 @@ function Desk({
           {cat && !r.kind && (
             <span
               className="badge"
-              style={{ color: cat.color, background: cat.color + "16" }}
+              style={{
+                borderInlineStart: "3px solid " + cat.color,
+                background: cat.color + "16",
+              }}
             >
               {cat.name.slice(0, 2)}
             </span>
@@ -675,7 +686,7 @@ function Desk({
     </section>
   );
   const tabs = d.categories.filter((c) =>
-    [defaults[0], defaults[1], defaults[3]].includes(c.name),
+    ["工作规划", "学习成长", "生活事务"].includes(c.name),
   );
   const subset = tab ? d.tasks.filter((r) => r.category_id === tab) : d.tasks;
   const tasks = (
@@ -856,31 +867,27 @@ function Desk({
                 </div>
                 <div className="cats">
                   {d.categories.map((c) => {
-                    const i = defaults.indexOf(c.name);
+                    const view = Object.hasOwn(categoryViews, c.name)
+                      ? categoryViews[c.name]
+                      : undefined;
                     const Icon =
-                      [
-                        BriefcaseBusiness,
-                        BookOpen,
-                        HeartPulse,
-                        Coffee,
-                        Wallet,
-                        Target,
-                      ][i] || Folder;
+                      c.name === "长期目标"
+                        ? Target
+                        : view
+                          ? icons[view.page]
+                          : Folder;
                     return (
-                      <button key={c.id} onClick={() => browse("tasks", c.id)}>
+                      <button
+                        key={c.id}
+                        onClick={() => {
+                          if (view) navigate(view.page, c);
+                          else setPicker(c);
+                        }}
+                      >
                         <Icon style={{ color: c.color }} />
                         <div>
                           {c.name}
-                          <small>
-                            {[
-                              "项目 · 汇报 · 协同",
-                              "英语 · 专业 · 证书",
-                              "运动 · 饮食 · 睡眠",
-                              "购物 · 家务 · 出行",
-                              "收支 · 预算 · 储蓄",
-                              "年度目标 · 习惯养成",
-                            ][i] || "查看任务"}
-                          </small>
+                          <small>{view?.hint || "选择模块"}</small>
                         </div>
                       </button>
                     );
@@ -1222,7 +1229,14 @@ function Desk({
         {page >= 3 && (
           <Suspense fallback={<p role="status">正在打开…</p>}>
             <Modules
-              key={page === 11 ? tag : page}
+              key={page === 11 ? tag : entry?.id || page}
+              entry={page === 11 ? undefined : entry}
+              action={
+                entry && Object.hasOwn(categoryViews, entry.name)
+                  ? categoryViews[entry.name].action
+                  : undefined
+              }
+              showTasks={() => browse("tasks", entry?.id)}
               page={page}
               nav={nav}
               d={d}
@@ -1243,6 +1257,31 @@ function Desk({
           </button>
         ))}
       </footer>
+      {picker && (
+        <Dialog title={picker.name} close={() => setPicker(undefined)}>
+          <div className="bar filters">
+            {nav.slice(3, 10).map((item, i) => (
+              <button
+                key={item}
+                onClick={() => {
+                  navigate(i + 3, picker);
+                  setPicker(undefined);
+                }}
+              >
+                {item}
+              </button>
+            ))}
+            <button
+              onClick={() => {
+                browse("tasks", picker.id);
+                setPicker(undefined);
+              }}
+            >
+              分类任务
+            </button>
+          </div>
+        </Dialog>
+      )}
       {panel && (
         <Dialog title={panel} close={() => pop("")}>
           {panel === "工作汇报" ? (
