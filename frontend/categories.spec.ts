@@ -134,7 +134,14 @@ test("三套主题的正文对比度", async ({ page }) => {
         (t) => (document.documentElement.dataset.theme = t),
         theme,
       );
-      await page.waitForTimeout(190);
+      await page.evaluate(async () => {
+        await Promise.allSettled(
+          document
+            .getAnimations()
+            .filter((animation) => animation instanceof CSSTransition)
+            .map((animation) => animation.finished),
+        );
+      });
       const results = await new AxeBuilder({ page })
         .withRules(["color-contrast"])
         .analyze();
