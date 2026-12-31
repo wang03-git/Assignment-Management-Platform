@@ -1,6 +1,6 @@
 # 个人管理工作台（Web \+ PWA）系统开发需求文档（PRD）
 
-**版本：** v1.1 • **状态：** V1.1 架构已确认（详见第 12 章） • **日期：** 2026-12-30 • **开发语言：** Python 为主 • **目标形态：** Web \+ PWA（预留原生 App 演进） • **面向读者：** 产品负责人 / Codex AI 开发代理
+**版本：** v1.2 • **状态：** V1.2 已上线运行（PWA v1.2.1，详见第 13 章） • **日期：** 2026-12-31 • **开发语言：** Python 为主 • **目标形态：** Web \+ PWA（预留原生 App 演进） • **面向读者：** 产品负责人 / Codex AI 开发代理
 
 ---
 
@@ -376,5 +376,52 @@ Cloudflare 免费套餐完全足够个人及小家庭日常使用，但开发时
 * 仓库根目录 AGENTS.md（与 Cooking-Menu 约定一致）：① 每次完成项目改动时，在同一次提交中更新根目录 README.md；② 在「更新日志」顶部新增条目，同日多次改动分别记录并保留历史条目；③ 操作步骤、配置或限制变更时同步修订 README.md 对应章节；④ 提交前核对差异与日志，仅记录实际完成的验证和部署，严禁写入密钥、密码、令牌或私人分享链接。
 
 *个人管理工作台（Web \+ PWA \+ iOS）系统开发需求文档 v1.1 • 供 Codex 迭代开发使用*
+
+# 13\. V1.2 实际落地架构与进度同步（2026-12-31）
+
+**现状摘要：** 本项目已完成 Phase 0–4 主体开发并部署至 Cloudflare 生产环境，当前线上应用版本为 PWA v1.2.1（地址：[https\://assignment-management-platform.pages.dev/](https://assignment-management-platform.pages.dev/)）。本章基于仓库实际代码、配置文件与验证记录同步文档现状，便于后续 Codex 迭代与维护。
+
+## 13.1 生产部署拓扑（实际架构）
+
+线上采用「Pages 静态托管 \+ 双内部 Worker \+ 独立文档同步 Worker」的分层架构，两个业务 Worker 均关闭 workers.dev 与 preview\_urls，仅通过 Pages 同源 Service Binding 暴露 /api/v1/\*：
+
+| 组件 / 服务名 | 代码入口与配置 | 核心职责 | 关键绑定与限制 |
+| :---- | :---- | :---- | :---- |
+| Pages 前端站点 | frontend/dist \+ pages/wrangler.jsonc | 托管 React 18 \+ Vite 6 \+ Tailwind \+ vite-plugin-pwa 静态产物与同源转发函数 pages/functions/api/\[\[path\]\].js | 绑定 API 与 WEB 两个内部服务；静态页面 0 Worker CPU 消耗 |
+| Python 核心 Worker | cloud/entry.py \+ wrangler.jsonc | 处理认证、工作台聚合、任务/日程/分类/标签/提醒及七大扩展模块 API（FastAPI \+ Pydantic \+ 预计算农历 almanac） | 绑定 D1（DB）与 AUTH\_LIMIT（24 次/60s）；workers\_dev=false |
+| Web 内部服务 Worker | services/index.js \+ services/wrangler.jsonc | 承接 /api/v1/(ai\|push\|files\|drafts)/\*：私有 R2 附件与头像、Cron Web Push/Bark 推送、每日轮换记录备份、AI 流式问答与 RAG、知识库草稿同步 | 绑定 D1、R2（amp-private-files）、AI、API 及 LIMIT（10 次/60s）；Cron 每分钟执行 |
+| 文档同步 Worker | sync/worker.js \+ sync/wrangler.jsonc | 每分钟检查本 Google Docs 公开导出，去重后同步至 docs/requirements.md 并分离图片至 docs/requirements-assets/ | 独立 Worker amp-doc-sync，关闭公开触发入口 |
+| 本地 / Docker 开发 | backend/main.py \+ docker-compose.yml | FastAPI \+ SQLAlchemy 2.0 \+ Alembic \+ SQLite \+ lunar-python，供本地调试与自动化测试 | 与云端 D1 相互独立，不自动同步数据 |
+
+## 13.2 关键实现演进（相对 V1.1 设计的补充）
+
+* 密码哈希方案升级：为同时保证安全性与规避 Cloudflare 免费层 10 ms CPU 超限，云端采用浏览器端 Argon2id（hash-wasm）+ 服务端 PASSWORD\_PEPPER 校验与限流；访问令牌 15 分钟内存保存，刷新会话为 30 天 Secure HttpOnly Cookie。  
+* 工作台六大分类专用入口：修复了早期统一跳转任务列表的问题，工作规划、学习成长、健康管理、生活事务、财务管理与长期目标分别直达对应表单；长期目标复用项目数据并单独展示里程碑进度，自定义或改名分类可选择对应模块。  
+* 排程冲突检查与农历预计算：在线保存日程、跨日任务、拖放排程、学习排程与 AI 日程确认均检查拟定时段及 2–52 次重复实例是否重叠；云端通过 backend/build\_calendar.py 构建时预计算农历数据（almanac），避免 Worker 运行时引入重型 lunar-python。  
+* 知识库草稿与全文问答：新增 kb\_drafts 表（services/drafts.sql），停止输入约 1.2 秒后自动同步草稿并处理跨设备版本冲突；AI 问答对全部未删除资料按 650 字分段（重叠 100 字），关键词/中文双字筛出 8 段并结合向量重排返回最多 3 段来源（向量不可用时降级为关键词排序）。  
+* 扩展数据库表（services/schema.sql）：已落地 push\_subscriptions、push\_log、ai\_history 及任务完成/学习/健康/财务按日索引，支撑 Web Push 去重推送、多轮 AI 对话历史与按账号统计查询。  
+* 离线同步与安全更新（PWA v1.2.1）：前端使用 idb-keyval 在 IndexedDB 按账号缓存工作台、任务与日程，支持断网新建/勾选任务与冲突选择；通过不进预缓存的 /version.json 与 frontend/releases.json 实现打开/切回前台/联网/每 30 分钟自动检查新版，弹窗或登录框有未保存输入时暂缓刷新。  
+* 主题可读性、附件与备份：提供包含深色模式在内的三套主题并通过 axe 正文对比度自动审计；支持记录附件（单记录最多 50 个、单个 \<= 20 MB，PNG/JPEG/WebP/PDF）与 2 MB 内头像存入私有 R2；每日按星期轮换 7 份业务数据快照写入 R2，并保留JSON/Markdown 前端导出与 ./cloud/backup.sh 全库备份脚本。  
+* GitHub Actions CI/CD：.github/workflows/workbench.yml 对代码推送/PR 自动运行 ./cloud/check.sh（仅改 Markdown 或 docs 时跳过），main 分支通过测试后自动发布至受限 production 环境并校验线上版本、首页与健康检查接口。
+
+## 13.3 阶段完成度与当前验证状态
+
+| 阶段 | 状态 | 主要交付内容与实际验证 |
+| :---- | :---- | :---- |
+| Phase 0：工程脚手架 | 已完成 | Monorepo 目录（backend/frontend/cloud/services/pages/sync）、Docker Compose、Alembic 迁移、CI/CD 流水线 |
+| Phase 1：核心工作台 | 已完成 | 多账号邀请码注册登录、任务/日程/分类/标签/提醒、预计算农历、KPI、时间轴、月历、周完成率与拖拽排程 |
+| Phase 2：七大扩展模块 | 已完成 | 项目、学习、健康、生活、财务（整数分 \+ CSV 导入导出）、知识库（Markdown/草稿/附件）、复盘与跨模块标签筛选 |
+| Phase 3：PWA 与推送 | 已上线（待真机验收） | IndexedDB 离线缓存与写队列、安全热更新（v1.2.1）、Cron Web Push 与可选 Bark 推送；iPhone 17 模拟器已验证添加主屏并启动，桌面 Chrome 已收到推送 |
+| Phase 4：AI 助手与 RAG | 已上线 | Workers AI 主用 \+ 可选 Gemini/兼容接口降级、自然语言待确认卡片、资料分段向量重排问答、周报/复盘生成与模板兜底 |
+| Phase 5：iOS 原生 App | 待启动 | 当前仍以 iOS Safari PWA 为主，后续按需引入 Capacitor 封装 Xcode 工程、APNs 与 Face ID |
+
+## 13.4 待办事项与已知边界
+
+* iPhone 真机验收：已完成模拟器与桌面 Chrome 测试，但尚待 iPhone 真机安装 PWA 与锁屏通知送达验收。  
+* AI 资料检索边界：当前仅索引资料标题与正文文本，PDF 与图片内容暂不参与 RAG 检索；资料量持续增长时需关注 D1 查询行数额度。  
+* 容量与恢复演练：尚未执行免费层高并发上限压测、大规模附件导出内存测试及 7 日连续备份恢复演练。  
+* 外部模型与原生端：Gemini/Ollama 等外部模型接口默认未启用（需按需配置 Wrangler Secret）；Bark 推送仅完成模拟验证；Phase 5 Capacitor iOS 原生封装尚未启动。
+
+*个人管理工作台（Web \+ PWA \+ iOS）系统开发需求文档 v1.2 • 已同步线上 PWA v1.2.1 现状*
 
 [image1]: requirements-assets/3e558db5e98a678a321985c956d23d0d7fa434d2a23f8f205d55b934a93891a0.png
