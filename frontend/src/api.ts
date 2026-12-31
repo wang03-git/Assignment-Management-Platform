@@ -1,5 +1,12 @@
 /// <reference types="vite/client" />
-import { remember, cached, enqueue, forget, replay } from "./offline";
+import {
+  cacheable,
+  remember,
+  cached,
+  enqueue,
+  forget,
+  replay,
+} from "./offline";
 export type Kind =
   "tasks" | "events" | "reminders" | "notes" | "tags" | "categories";
 export type Row = {
@@ -79,6 +86,26 @@ export function complete(id: string, status: string, updated?: string) {
     return enqueue(account, id, false, { status }, updated);
   return api("tasks/" + id, "PATCH", { status });
 }
+// Only preview an authenticated account's own data. A late cache read must never replace a fresh response.
+export async function readFresh(
+  path: string,
+  preview: (data: unknown) => void,
+) {
+  const user = account;
+  let loading = true;
+  if (cloud && token && user && navigator.onLine && cacheable(path)) {
+    cached(user, path)
+      .then((data) => {
+        if (loading && user === account) preview(data);
+      })
+      .catch(() => {});
+  }
+  try {
+    return await api(path);
+  } finally {
+    loading = false;
+  }
+}
 export async function api(
   path: string,
   method = "GET",
@@ -142,6 +169,28 @@ export async function api(
     await remember(owner, path, json.data).catch(() => {});
   return json.data;
 }
+export async function confirmSlot(
+  fields: Record<string, unknown>,
+  exclude = "",
+) {
+  const start_at = fields.start_at || fields.scheduled_start;
+  const end_at = fields.end_at || fields.scheduled_end;
+  if ((!start_at && !end_at) || fields.status === "cancelled") return true;
+  if (!start_at || !end_at || String(start_at) >= String(end_at))
+    throw Error("请填写完整时间段，结束时间须晚于开始时间");
+  if (cloud && !navigator.onLine)
+    return confirm("离线时无法核对时间冲突，仍要加入待同步任务吗？");
+  const { title } = (await api(
+    "calendar/conflicts?exclude=" + encodeURIComponent(exclude),
+    "POST",
+    {
+      event: { title: "排程", start_at, end_at },
+      repeat: fields.repeat,
+    },
+  )) as { title?: string };
+  return !title || confirm("与「" + title + "」时间重叠，继续保存吗？");
+}
+
 export function local(iso: string, zone: string) {
   return iso
     ? new Date(iso)

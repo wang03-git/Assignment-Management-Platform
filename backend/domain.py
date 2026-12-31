@@ -1,3 +1,5 @@
+import itertools
+import json
 from calendar import monthrange
 from datetime import UTC, date, datetime, timedelta
 from typing import Literal
@@ -306,6 +308,30 @@ def occurrences(fields, rule, tz):
         {**fields, "start_at": utc(dt), "end_at": utc(dt.astimezone(UTC) + duration)}
         for dt in rrule(freq, dtstart=start, byweekday=days, count=repeat.count)
     ]
+
+
+def conflict_query(event: Event, repeat, tz, user, exclude):
+    fields = {"start_at": utc(event.start_at), "end_at": utc(event.end_at)}
+    slots = occurrences(fields, repeat, tz)
+    for prev, slot in itertools.pairwise(slots):
+        if slot["start_at"] < prev["end_at"]:
+            return "SELECT ? AS title", ("同一组重复日程",)
+    # A single bound JSON array keeps even 52 occurrences below D1's parameter limit.
+    return (
+        """
+        WITH slots AS (
+            SELECT json_extract(value,'$.start_at') AS a, json_extract(value,'$.end_at') AS b
+            FROM json_each(?)
+        )
+        SELECT title FROM events JOIN slots ON start_at < b AND end_at > a
+        WHERE user_id=? AND deleted_at IS NULL AND id<>?
+        UNION ALL
+        SELECT title FROM tasks JOIN slots ON scheduled_start < b AND scheduled_end > a
+        WHERE user_id=? AND deleted_at IS NULL AND status<>'cancelled' AND id<>?
+        LIMIT 1
+    """,
+        (json.dumps(slots), user, exclude, user, exclude),
+    )
 
 
 def format_calendar(items):

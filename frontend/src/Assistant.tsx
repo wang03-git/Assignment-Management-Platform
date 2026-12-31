@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { api, Data, instant, local } from "./api";
+import { confirmSlot, api, Data, instant, local } from "./api";
 import { all, cents, download, period } from "./records";
 type Action = {
   kind: string;
@@ -235,6 +235,7 @@ export function Assistant({ d, done }: { d: Data; done: () => void }) {
   async function save(item: Action) {
     wait(true);
     try {
+      if (item.kind === "events" && !(await confirmSlot(item.fields))) return;
       await api("ai/actions/confirm", "POST", {
         confirm: true,
         kind: item.kind,

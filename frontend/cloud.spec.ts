@@ -48,12 +48,58 @@ test("离线重放、附件和 AI 确认", async ({ page, context }) => {
   await page.locator(".desk").waitFor({ timeout: 30000 });
   await expect(page.locator(".done").first()).toContainText("断网前");
   await expect(page.locator(".desk")).toContainText("离线录入");
-  console.log("offline OK");
+  const taskList = page
+    .locator("aside")
+    .getByTitle("任务管理", { exact: true });
+  await taskList.click();
+  await expect(btn("切换完成 离线录入")).toBeVisible();
+  await btn("工作台").click();
+  let release!: () => void;
+  const hold = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    "**/api/v1/tasks?*",
+    async (route) => {
+      await hold;
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  const fresh = page.waitForResponse(
+    (r) => r.url().includes("/api/v1/tasks?") && r.ok(),
+  );
+  await taskList.click();
+  await expect(btn("切换完成 离线录入")).toBeVisible();
+  release();
+  await fresh;
+  console.log("offline and cache preview OK");
   await btn("资料知识库").click();
   await btn("新建记录").click();
   await dialog.getByLabel("标题").fill("测试读书会");
-  await dialog.getByLabel("Markdown").fill("本周的读书会地点是榕树厅。");
+  const longNote = "其他内容".repeat(1200) + "本周的读书会地点是榕树厅。";
+  await dialog.getByLabel("文件夹路径").fill("课程/文学");
+  await dialog.getByLabel("Markdown").fill(longNote);
+  await expect(dialog.getByRole("status")).toContainText("草稿已同步到云端", {
+    timeout: 15000,
+  });
+  await btn("关闭").click();
+  await page.evaluate(() =>
+    Object.keys(localStorage)
+      .filter((k) => k.startsWith("draft:kb:"))
+      .forEach((k) => localStorage.removeItem(k)),
+  );
+  await btn("新建记录").click();
+  await expect(dialog.getByLabel("标题")).toHaveValue("测试读书会");
+  await expect(dialog.getByLabel("文件夹路径")).toHaveValue("课程/文学");
+  await expect(dialog.getByLabel("Markdown")).toHaveValue(longNote);
   await btn("保存").click();
+  await btn("打开文件夹 课程").click();
+  await btn("打开文件夹 课程/文学").click();
+  await expect(page.getByLabel("文件夹", { exact: true })).toHaveValue(
+    "课程/文学",
+  );
+  await btn("上一级").click();
   await btn("编辑").click();
   await page.getByLabel("上传附件").setInputFiles("public/icon-192.png");
   const download = page.waitForEvent("download");

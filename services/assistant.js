@@ -9,28 +9,35 @@ function score(x, y) {
   }
   return d / Math.sqrt(a * b || 1);
 }
-async function retrieve(env, user, q) {
-  const { results } = await env.DB.prepare(
-    "SELECT id,title,substr(description,1,4000) AS body FROM kb WHERE user_id=? AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 40",
-  )
-    .bind(user)
-    .all();
-  const chunks = results.flatMap((r) =>
-    (r.body.match(/[\s\S]{1,650}/g) || [""]).map((body) => ({
-      id: r.id,
-      title: r.title,
-      body,
-    })),
-  );
+export async function retrieve(env, user, q) {
+  const words =
+    q.toLowerCase().match(/[\p{Script=Han}]+|[\p{L}\p{N}_]+/gu) || [];
   const terms = [
-    ...new Set(q.toLowerCase().match(/[\u4e00-\u9fa5]|\w+/g) || []),
-  ];
-  const rank = (r) =>
-    terms.filter((w) => (r.title + r.body).toLowerCase().includes(w)).length;
-  const best = chunks
-    .map((r) => ({ ...r, rank: rank(r) }))
-    .sort((a, b) => b.rank - a.rank)
-    .slice(0, 8);
+    ...new Set(
+      words.flatMap((w) =>
+        /\p{Script=Han}/u.test(w) && w.length > 1
+          ? Array.from(w.slice(1), (_, i) => w.slice(i, i + 2))
+          : [w],
+      ),
+    ),
+  ].slice(0, 24);
+  // Rank inside D1 so only eight overlapping passages cross the Worker boundary.
+  const { results: best } = await env.DB.prepare(
+    `
+    WITH RECURSIVE offsets(pos) AS (
+      SELECT 1 UNION ALL SELECT pos+550 FROM offsets WHERE pos+650<=20000
+    ), passages AS (
+      SELECT id,title,created_at,pos,substr(description,pos,650) AS body
+      FROM kb CROSS JOIN offsets
+      WHERE user_id=? AND deleted_at IS NULL AND (pos=1 OR pos+99<=length(description))
+    )
+    SELECT id,title,body,(
+      SELECT count(*) FROM json_each(?) WHERE instr(lower(title || ' ' || body),value)>0
+    ) AS rank FROM passages ORDER BY rank DESC,created_at DESC,id,pos LIMIT 8
+  `,
+  )
+    .bind(user, JSON.stringify(terms))
+    .all();
   if (!best.length) return [];
   try {
     const { data } = await env.AI.run("@cf/baai/bge-m3", {

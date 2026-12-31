@@ -11,6 +11,85 @@ const mime = {
   "image/webp": [82, 73, 70, 70],
   "application/pdf": [37, 80, 68, 70, 45],
 };
+async function drafts(req, db, user, id) {
+  if (id !== "new" && !uuid.test(id)) return fail("无效草稿编号");
+  if (req.method === "GET") {
+    const row = await db
+      .prepare(
+        "SELECT revision,payload FROM kb_drafts WHERE user_id=? AND record_id=?",
+      )
+      .bind(user, id)
+      .first();
+    return ok(
+      row ? { revision: row.revision, fields: JSON.parse(row.payload) } : {},
+    );
+  }
+  if (!["PUT", "DELETE"].includes(req.method)) return fail("无效操作", 405);
+  if (Number(req.headers.get("Content-Length")) > 150000)
+    return fail("草稿过长", 413);
+  const { revision, fields } = await req.json();
+  if (revision !== "" && !uuid.test(revision)) return fail("无效版本");
+  const conflict = () =>
+    fail("其他设备已更改草稿，本次未覆盖。请重新打开核对。", 409);
+  if (req.method === "DELETE") {
+    const result = await db
+      .prepare(
+        "DELETE FROM kb_drafts WHERE user_id=? AND record_id=? AND revision=?",
+      )
+      .bind(user, id, revision)
+      .run();
+    return result.meta.changes ? ok(true) : conflict();
+  }
+  const limits = {
+    title: 160,
+    description: 20000,
+    url: 2000,
+    group_name: 100,
+    entry_date: 10,
+    category_id: 36,
+  };
+  if (
+    !fields ||
+    !["文档", "书签"].includes(fields.kind) ||
+    Object.entries(limits).some(
+      ([k, n]) => typeof fields[k] !== "string" || fields[k].length > n,
+    ) ||
+    ["links", "tags"].some(
+      (k) =>
+        !Array.isArray(fields[k]) ||
+        fields[k].length > 100 ||
+        fields[k].some((x) => typeof x !== "string" || !uuid.test(x)),
+    ) ||
+    Object.keys(fields).length !== 9
+  )
+    return fail("请检查草稿内容及字段长度", 422);
+  if (
+    id !== "new" &&
+    !(await db
+      .prepare(
+        "SELECT id FROM kb WHERE user_id=? AND id=? AND deleted_at IS NULL",
+      )
+      .bind(user, id)
+      .first())
+  )
+    return fail("资料不存在", 404);
+  const next = crypto.randomUUID(),
+    payload = JSON.stringify(fields);
+  const result = await (
+    revision
+      ? db
+          .prepare(
+            "UPDATE kb_drafts SET revision=?,payload=? WHERE user_id=? AND record_id=? AND revision=?",
+          )
+          .bind(next, payload, user, id, revision)
+      : db
+          .prepare(
+            "INSERT OR IGNORE INTO kb_drafts(revision,payload,user_id,record_id) VALUES(?,?,?,?)",
+          )
+          .bind(next, payload, user, id)
+  ).run();
+  return result.meta.changes ? ok({ revision: next }) : conflict();
+}
 async function files(req, env, user, kind, id, key) {
   const avatar = kind === "avatar" && id === user;
   if (kind === "manifest" && req.method === "GET") {
@@ -209,6 +288,7 @@ async function handle(req, env) {
   if (!profile.ok) return profile;
   const me = (await profile.json()).data,
     user = me.id;
+  if (route === "drafts") return drafts(req, env.DB, user, a);
   if (route === "files") return files(req, env, user, a, b, c);
   if (req.method === "GET" && route === "push")
     return ok(JSON.parse(env.VAPID).publicKey);

@@ -29,6 +29,16 @@ test("注册、任务完成、刷新、日程和月历", async ({ page }) => {
   await expect(page.locator(".notice")).toContainText("部门例会");
   await expect(page.locator(".timed")).toContainText("部门例会");
   await expect(page.locator(".selected i")).toHaveCount(2);
+  await button("新建日程").click();
+  await page.getByLabel("标题").fill("重叠排程");
+  const prompt = page.waitForEvent("dialog");
+  const save = button("保存").click();
+  const conflict = await prompt;
+  await conflict.dismiss();
+  await save;
+  expect(conflict.message()).toContain("部门例会");
+  await button("关闭").click();
+  await expect(page.locator(".timed")).toHaveCount(1);
   for (const width of [1360, 800, 390]) {
     await page.setViewportSize({ width, height: 880 });
     expect(

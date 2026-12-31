@@ -21,7 +21,7 @@ from sqlalchemy.exc import IntegrityError
 from starlette.exceptions import HTTPException as HTTPError
 
 from db import engine, sessions, tables, users
-from domain import Kind, modules, occurrences, utc
+from domain import Event, Kind, conflict_query, modules, occurrences, utc
 from records import query, rows, summary, validate
 from schedule import export_calendar
 
@@ -290,6 +290,17 @@ def lookup(db, kind, user, key, trash=False):
     if not result:
         raise HTTPException(404, "记录不存在")
     return result[0]
+
+
+@app.post(api + "/calendar/conflicts")
+def conflicts(
+    event: Event, repeat: dict | None = None, exclude: str = "", user=authenticated
+):
+    with engine.connect() as db:
+        tz = zone(profile(db, user)["timezone"]) if repeat else UTC
+        query, params = conflict_query(event, repeat, tz, user, exclude)
+        row = db.exec_driver_sql(query, params).first()
+        return ok({"title": row[0]} if row else {})
 
 
 @app.get(api + "/calendar/export.ics")

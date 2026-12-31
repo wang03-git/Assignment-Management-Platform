@@ -1,8 +1,9 @@
 import { Files } from "./Extras";
-import { useState, useEffect } from "react";
+import { openDraft } from "./drafts";
+import { useState, useEffect, useRef } from "react";
 import Markdown from "react-markdown";
 import Papa from "papaparse";
-import { Data, api, local, instant } from "./api";
+import { Data, confirmSlot, api, local, instant } from "./api";
 import { Dialog, names } from "./Editor";
 import {
   all,
@@ -146,7 +147,7 @@ function Ledger({ rows }: { rows: Entry[] }) {
     </>
   );
 }
-export function Modules({
+export default function Modules({
   page,
   nav,
   d,
@@ -181,7 +182,9 @@ export function Modules({
   const [folder, changeFolder] = useState(""),
     [repeat, setRepeat] = useState("");
   const linked = ["projects", "learning", "kb"].includes(name);
-  const draft = "kb:" + d.me.id + ":" + (edit?.id || "new");
+  const draft = useRef<Awaited<ReturnType<typeof openDraft>>>();
+  const [draftStatus, setDraftStatus] = useState("");
+  useEffect(() => () => draft.current?.cancel(), []);
   useEffect(() => {
     let current = true;
     const keys = tag
@@ -244,8 +247,22 @@ export function Modules({
   const refs = Object.entries(data)
     .filter(([k]) => k !== name)
     .flatMap(([k, list]) => list.map((r) => ({ ...r, sourceName: k })));
-  function start(r: Partial<Entry> = {}) {
+  async function start(r: Partial<Entry> = {}) {
+    if (busy) return;
     warn("");
+    if (name === "kb") {
+      wait(true);
+      setDraftStatus("");
+      try {
+        draft.current = await openDraft(d.me.id, r, setDraftStatus);
+        r = draft.current.record;
+      } catch (e) {
+        warn("读取草稿失败，" + (e as Error).message);
+        return;
+      } finally {
+        wait(false);
+      }
+    }
     setRepeat("");
     open(r);
     choose(r.kind || options[name][0]);
@@ -255,17 +272,7 @@ export function Modules({
           ? month + "-01"
           : d.today),
     );
-    const saved =
-      name === "kb"
-        ? localStorage.getItem("kb:" + d.me.id + ":" + (r.id || "new"))
-        : null;
-    write(
-      saved !== null &&
-        saved !== r.description &&
-        confirm("恢复本机未提交的正文草稿？")
-        ? saved
-        : r.description || "",
-    );
+    write(r.description || "");
   }
   async function run(action: () => Promise<unknown>) {
     if (busy) return;
@@ -273,7 +280,13 @@ export function Modules({
     warn("");
     try {
       await action();
-      if (edit && name === "kb") localStorage.removeItem(draft);
+      if (edit && name === "kb") {
+        try {
+          await draft.current?.finish();
+        } catch {
+          warn("资料已保存，未能清理草稿，请重新打开核对。");
+        }
+      }
       open(undefined);
       reload(version + 1);
     } catch (e) {
@@ -361,13 +374,15 @@ export function Modules({
   }
   async function schedule(r: Entry, time: string) {
     const start = instant(r.entry_date + "T" + time, d.me.timezone)!;
-    const event = (await api("events", "POST", {
+    const fields = {
       title: r.title,
       start_at: start,
       end_at: new Date(Date.parse(start) + r.minutes * 60000).toISOString(),
       tags: r.tags,
       category_id: r.category_id,
-    })) as Entry;
+    };
+    if (!(await confirmSlot(fields))) return;
+    const event = (await api("events", "POST", fields)) as Entry;
     try {
       await api("learning/" + r.id, "PATCH", { links: [...r.links, event.id] });
     } catch {
@@ -571,7 +586,29 @@ export function Modules({
                     </option>
                   ))}
               </select>
-              {folder && <b>{folder}</b>}
+              {folder && (
+                <button
+                  onClick={() =>
+                    changeFolder(folder.split("/").slice(0, -1).join("/"))
+                  }
+                >
+                  上一级
+                </button>
+              )}
+              {Array.from(folders)
+                .sort()
+                .filter(
+                  (path) => path.split("/").slice(0, -1).join("/") === folder,
+                )
+                .map((path) => (
+                  <button
+                    key={path}
+                    onClick={() => changeFolder(path)}
+                    aria-label={"打开文件夹 " + path}
+                  >
+                    📁 {path.split("/").at(-1)}
+                  </button>
+                ))}
             </div>
           )}
           {!visible.length && <p className="empty">暂无记录</p>}
@@ -750,11 +787,21 @@ export function Modules({
       {edit && (
         <Dialog
           title={(edit.id ? "编辑" : "新建") + title}
-          close={() => {
-            if (!busy) open(undefined);
+          close={async () => {
+            if (!busy) {
+              wait(true);
+              await draft.current?.flush();
+              wait(false);
+              open(undefined);
+            }
           }}
         >
           <form
+            onChange={
+              name === "kb"
+                ? (e) => draft.current?.change(e.currentTarget)
+                : undefined
+            }
             onSubmit={(e) => {
               e.preventDefault();
               const form = e.currentTarget;
@@ -774,6 +821,7 @@ export function Modules({
               <label>
                 日期
                 <input
+                  name="entry_date"
                   type="date"
                   required
                   value={date}
@@ -783,6 +831,7 @@ export function Modules({
               <label>
                 类型
                 <select
+                  name="kind"
                   value={kind}
                   onChange={(e) => {
                     setRepeat("");
@@ -839,11 +888,19 @@ export function Modules({
                   )[name]
                 }
                 <input
+                  list={name === "kb" ? "folder-paths" : undefined}
                   name="group_name"
                   maxLength={100}
                   required={name === "finance"}
                   defaultValue={edit.group_name ?? folder}
                 />
+                {name === "kb" && (
+                  <datalist id="folder-paths">
+                    {Array.from(folders).map((path) => (
+                      <option key={path} value={path} />
+                    ))}
+                  </datalist>
+                )}
               </label>
             )}
             {name === "projects" && (
@@ -1014,23 +1071,23 @@ export function Modules({
             )}
             <label>
               {name === "kb"
-                ? "Markdown 正文（草稿自动保存在本机）"
+                ? "Markdown 正文"
                 : name === "projects"
                   ? "项目目标"
                   : "备注"}
               <textarea
+                name="description"
                 rows={5}
                 maxLength={20000}
                 value={body}
                 onChange={(e) => {
                   write(e.target.value);
-                  if (name === "kb")
-                    localStorage.setItem(draft, e.target.value);
                 }}
               />
             </label>
             {name === "kb" && (
               <article>
+                <small role="status">{draftStatus}</small>
                 <small>实时预览</small>
                 <Markdown skipHtml disallowedElements={["img"]}>
                   {body}

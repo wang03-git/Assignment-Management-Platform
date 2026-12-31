@@ -4,8 +4,28 @@ import { VitePWA } from "vite-plugin-pwa";
 export default defineConfig({
   plugins: [
     react(),
+    {
+      name: "inline-workbench-css",
+      apply: "build",
+      transformIndexHtml: {
+        order: "post",
+        handler(html, { bundle }) {
+          // The single stylesheet is ~5 KB compressed. Avoid a blocking round trip.
+          return html.replace(
+            /<link rel="stylesheet"[^>]*href="\/([^"]+\.css)"[^>]*>/g,
+            (link, file) => {
+              const css = bundle?.[file];
+              return css?.type === "asset" && typeof css.source === "string"
+                ? `<style>${css.source}</style>`
+                : link;
+            },
+          );
+        },
+      },
+    },
     VitePWA({
       registerType: "autoUpdate",
+      injectRegister: "inline",
       workbox: {
         importScripts: ["/push.js"],
         globPatterns: ["**/*.{js,css,html,svg,png,webmanifest}"],

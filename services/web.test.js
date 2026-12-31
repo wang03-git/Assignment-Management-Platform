@@ -153,3 +153,79 @@ test("Bark only uses configured owner", async (t) => {
   assert.equal(post.mock.callCount(), 1);
   assert.equal(calls[0][0], "bark:alice");
 });
+
+test("knowledge retrieval spans old documents, long text and chunk boundaries", async () => {
+  const { DatabaseSync } = await import("node:sqlite");
+  const { retrieve } = await import("./assistant.js");
+  const db = new DatabaseSync(":memory:");
+  db.exec(
+    "CREATE TABLE kb(id INTEGER PRIMARY KEY, user_id TEXT, title TEXT, description TEXT, created_at INTEGER, deleted_at TEXT)",
+  );
+  const insert = db.prepare("INSERT INTO kb VALUES(NULL,?, '记录', ?, ?, ?)");
+  const body = "甲".repeat(5048) + "榕树厅读书会";
+  insert.run("user", body, 0, null);
+  for (let i = 1; i < 45; i++) insert.run("user", "其他", i, null);
+  insert.run("other", body, 50, null);
+  insert.run("user", body, 51, "deleted");
+  const DB = {
+    prepare: (sql) => ({
+      bind: (...params) => ({
+        all: () => ({ results: db.prepare(sql).all(...params) }),
+      }),
+    }),
+  };
+  const hits = await retrieve({ DB }, "user", "榕树厅读书会在哪？");
+  assert.equal(hits[0].id, 1);
+  assert.ok(hits[0].body.includes("榕树厅读书会"));
+  assert.ok(hits.every((r) => r.id <= 45));
+  assert.deepEqual(await retrieve({ DB }, "empty", "读书会"), []);
+  db.close();
+});
+
+test("drafts isolate owners and reject stale saves and deletes", async () => {
+  const { DatabaseSync } = await import("node:sqlite");
+  const { readFileSync } = await import("node:fs");
+  const db = new DatabaseSync(":memory:");
+  db.exec(
+    "CREATE TABLE users(id TEXT PRIMARY KEY); INSERT INTO users VALUES ('one'),('two');",
+  );
+  db.exec(readFileSync(new URL("./drafts.sql", import.meta.url), "utf8"));
+  const DB = {
+    prepare: (sql) => ({
+      bind: (...p) => ({
+        first: () => db.prepare(sql).get(...p),
+        run: () => ({ meta: db.prepare(sql).run(...p) }),
+      }),
+    }),
+  };
+  const fields = {
+    title: "A",
+    description: "内容",
+    url: "",
+    group_name: "路径",
+    category_id: "",
+    entry_date: "2026-12-31",
+    kind: "文档",
+    links: [],
+    tags: [],
+  };
+  const call = (id, method = "GET", revision = "") =>
+    worker.fetch(
+      new Request("https://test/api/v1/drafts/new", {
+        method,
+        body:
+          method === "GET" ? undefined : JSON.stringify({ revision, fields }),
+      }),
+      { DB, API: { fetch: () => Response.json({ data: { id } }) } },
+    );
+  const rev = (await (await call("one", "PUT")).json()).data.revision;
+  assert.ok(rev);
+  assert.deepEqual((await (await call("two")).json()).data, {});
+  assert.deepEqual((await (await call("one")).json()).data.fields, fields);
+  assert.equal((await call("one", "PUT")).status, 409);
+  const next = (await (await call("one", "PUT", rev)).json()).data.revision;
+  assert.equal((await call("one", "DELETE", rev)).status, 409);
+  assert.equal((await call("one", "DELETE", next)).status, 200);
+  assert.deepEqual((await (await call("one")).json()).data, {});
+  db.close();
+});

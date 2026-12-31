@@ -1,7 +1,13 @@
 import { Assistant } from "./Assistant";
 import { Avatar, unsubscribe } from "./Extras";
-import { Modules } from "./Modules";
-import { useEffect, useState, useRef, type CSSProperties } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useState,
+  useRef,
+  type CSSProperties,
+} from "react";
 import { createRoot } from "react-dom/client";
 import {
   Home,
@@ -43,6 +49,8 @@ import {
 import {
   sync,
   complete,
+  readFresh,
+  confirmSlot,
   api,
   authenticate,
   Data,
@@ -54,6 +62,7 @@ import {
 import { Editor, Dialog, Edit, names, states } from "./Editor";
 import "./tokens.css";
 
+const Modules = lazy(() => import("./Modules"));
 const nav = [
   "工作台",
   "任务管理",
@@ -200,8 +209,12 @@ function App() {
   async function load(date = "") {
     const id = ++seq.current;
     try {
-      const d = (await api(
+      const d = (await readFresh(
         "dashboard/summary" + (date ? "?date=" + date : ""),
+        (preview) => {
+          if (id === seq.current && date && date !== data?.selected.date)
+            set(preview as Data);
+        },
       )) as Data;
       if (id === seq.current) {
         set(d);
@@ -326,12 +339,16 @@ function Desk({
     try {
       const start = instant(day + "T09:00", tz),
         end = instant(day + "T10:00", tz);
-      if (confirm("将「" + item.title + "」排入 " + day + " 09:00–10:00？"))
-        await perform("tasks/" + item.id, "PATCH", {
-          scheduled_start: start,
-          scheduled_end: end,
-          status: item.status === "inbox" ? "todo" : item.status,
-        });
+      const fields = {
+        scheduled_start: start,
+        scheduled_end: end,
+        status: item.status === "inbox" ? "todo" : item.status,
+      };
+      if (
+        confirm("将「" + item.title + "」排入 " + day + " 09:00–10:00？") &&
+        (await confirmSlot(fields, item.id))
+      )
+        await perform("tasks/" + item.id, "PATCH", fields);
     } catch (e) {
       warn((e as Error).message);
     }
@@ -445,7 +462,9 @@ function Desk({
       size: "50",
     });
     fill([]);
-    api(kind + "?" + params)
+    readFresh(kind + "?" + params, (a) => {
+      if (active) fill(a as Row[]);
+    })
       .then((a) => {
         if (active) fill(a as Row[]);
       })
@@ -1201,14 +1220,16 @@ function Desk({
           </section>
         )}
         {page >= 3 && (
-          <Modules
-            key={page === 11 ? tag : page}
-            page={page}
-            nav={nav}
-            d={d}
-            tag={page === 11 ? tag : ""}
-            rev={rev}
-          />
+          <Suspense fallback={<p role="status">正在打开…</p>}>
+            <Modules
+              key={page === 11 ? tag : page}
+              page={page}
+              nav={nav}
+              d={d}
+              tag={page === 11 ? tag : ""}
+              rev={rev}
+            />
+          </Suspense>
         )}
       </main>
       <footer>

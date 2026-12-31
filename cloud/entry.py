@@ -22,8 +22,10 @@ from pydantic import BaseModel, Field
 from workers import WorkerEntrypoint
 
 from domain import (
+    Event,
     Kind,
     aggregate,
+    conflict_query,
     format_calendar,
     modules,
     occurrences,
@@ -448,6 +450,17 @@ async def month(
     year: int = Query(ge=1901, le=2099), month: int = Query(ge=1, le=12), ctx=auth
 ):
     return ok((await dashboard(Date(year, month, 1), ctx))["data"]["calendar"])
+
+
+@app.post(api + "/calendar/conflicts")
+async def conflicts(
+    event: Event, repeat: dict | None = None, exclude: str = "", ctx=auth
+):
+    db, user = ctx
+    tz = zone((await profile(db, user))["timezone"]) if repeat else UTC
+    query, params = conflict_query(event, repeat, tz, user, exclude)
+    matches = await rows(db, query, *params)
+    return ok(matches[0] if matches else {})
 
 
 @app.get(api + "/calendar/export.ics")

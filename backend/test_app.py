@@ -189,3 +189,47 @@ def test_household_repeat(client):
         "2027-01-05",
     ]
     assert client.post("life", json={**fields, "kind": "日记"}).status_code == 422
+
+
+def test_conflicts(client):
+    register(client, "calendar")
+    a, b = "2027-01-08T23:30:00Z", "2027-01-09T01:00:00Z"
+    task = client.post(
+        "tasks", json={"title": "夜班", "scheduled_start": a, "scheduled_end": b}
+    ).json()["data"]
+
+    def check(start, end, repeat=None, exclude=""):
+        response = client.post(
+            "calendar/conflicts",
+            params={"exclude": exclude},
+            json={
+                "event": {"title": "会议", "start_at": start, "end_at": end},
+                "repeat": repeat,
+            },
+        )
+        assert response.is_success, response.text
+        return response.json()["data"]
+
+    assert check(a, b) == {"title": "夜班"}
+    assert not check(a, b, exclude=task["id"])
+    assert not check(b, "2027-01-09T02:00:00Z")
+    assert check(
+        "2027-01-02T00:00:00Z",
+        "2027-01-02T01:00:00Z",
+        {"frequency": "weekly", "count": 52},
+    )
+    assert (
+        check(a, "2027-01-10T01:00:00Z", {"frequency": "daily", "count": 2})["title"]
+        == "同一组重复日程"
+    )
+    client.patch("tasks/" + task["id"], json={"status": "cancelled"})
+    assert not check(a, b)
+    event = client.post(
+        "events", json={"title": "跨日", "start_at": a, "end_at": b}
+    ).json()["data"]
+    assert check(a, b)["title"] == "跨日"
+    client.delete("events/" + event["id"])
+    assert not check(a, b)
+    client.patch("tasks/" + task["id"], json={"status": "todo"})
+    register(client, "another")
+    assert not check(a, b)

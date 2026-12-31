@@ -2,7 +2,7 @@ import { Push, References, Files } from "./Extras";
 import { backup } from "./records";
 import { useState, useRef, useEffect, ReactNode } from "react";
 import { X, Trash2, Plus } from "lucide-react";
-import { api, Data, Kind, Row, local, instant } from "./api";
+import { confirmSlot, api, Data, Kind, Row, local, instant } from "./api";
 export const names = {
   tasks: "任务",
   events: "日程",
@@ -103,24 +103,9 @@ export function Editor({
             if (body.status === "inbox")
               body.due_at = body.scheduled_start = body.scheduled_end = null;
           }
-          if (event || task) {
-            const a = String(body.start_at || body.scheduled_start || ""),
-              b = String(body.end_at || body.scheduled_end || "");
-            if ((a || b) && (!a || !b || a >= b))
-              throw Error("请填写完整时间段，结束时间须晚于开始时间");
-            if (
-              a &&
-              d.timeline.some(
-                (i) =>
-                  i.id !== r?.id &&
-                  Date.parse(i.start_at || i.scheduled_start) < Date.parse(b) &&
-                  Date.parse(i.end_at || i.scheduled_end) > Date.parse(a),
-              ) &&
-              !confirm("与当前日期已有安排重叠，继续保存吗？")
-            ) {
-              setBusy(false);
-              return;
-            }
+          if ((event || task) && !(await confirmSlot(body, r?.id))) {
+            setBusy(false);
+            return;
           }
         }
         await api(path, r || kind === "me" ? "PATCH" : "POST", body);
