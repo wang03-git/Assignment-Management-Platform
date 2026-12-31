@@ -957,3 +957,23 @@ footer {
     padding-top: calc(15px + env(safe-area-inset-top));
   }
 }
+.updates {
+  margin-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 10px;
+  font-size: 13px;
+}
+.updates .bar {
+  flex-wrap: wrap;
+}
+.updates .bar button,
+.updates summary {
+  color: var(--accent);
+  cursor: pointer;
+  padding: 8px 0;
+}
+.updates ul {
+  padding-left: 18px;
+  list-style: disc;
+  margin: 6px 0 14px;
+}

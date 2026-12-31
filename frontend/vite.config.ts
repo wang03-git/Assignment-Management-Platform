@@ -1,9 +1,30 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
+import { spawnSync } from "node:child_process";
+import releases from "./releases.json";
+
+const commit =
+  process.env.GITHUB_SHA ||
+  spawnSync("git", ["rev-parse", "HEAD"], {
+    encoding: "utf8",
+  }).stdout?.trim() ||
+  "local";
+const version = releases[0].version + "+" + commit.slice(0, 10);
 export default defineConfig({
+  define: { __APP_VERSION__: JSON.stringify(version) },
   plugins: [
     react(),
+    {
+      name: "release-version",
+      generateBundle() {
+        this.emitFile({
+          type: "asset",
+          fileName: "version.json",
+          source: JSON.stringify({ version, commit }),
+        });
+      },
+    },
     {
       name: "inline-workbench-css",
       apply: "build",
@@ -27,6 +48,8 @@ export default defineConfig({
       registerType: "autoUpdate",
       injectRegister: "inline",
       workbox: {
+        skipWaiting: true,
+        clientsClaim: true,
         importScripts: ["/push.js"],
         globPatterns: ["**/*.{js,css,html,svg,png,webmanifest}"],
         navigateFallbackDenylist: [/^\/api\//],

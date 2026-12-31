@@ -1,3 +1,4 @@
+import { Updates, useUpdates } from "./Updates";
 import { Assistant } from "./Assistant";
 import { Avatar, unsubscribe } from "./Extras";
 import {
@@ -193,11 +194,13 @@ function Login({ enter }: { enter: () => void }) {
         >
           {register ? "已有账号？登录" : "还没有账号？注册"}
         </button>
+        <Updates />
       </section>
     </main>
   );
 }
 function App() {
+  useUpdates();
   const [data, set] = useState<Data>(),
     [loading, wait] = useState(true),
     [error, warn] = useState(""),

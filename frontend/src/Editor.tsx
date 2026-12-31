@@ -1,3 +1,4 @@
+import { Updates } from "./Updates";
 import { Push, References, Files } from "./Extras";
 import { backup } from "./records";
 import { useState, useRef, useEffect, ReactNode } from "react";
@@ -132,6 +133,7 @@ export function Editor({
             <small>{d.me.email}</small>
             <Files path={"avatar/" + d.me.id} />
             <Push />
+            <Updates />
             <label>
               主题
               <select
