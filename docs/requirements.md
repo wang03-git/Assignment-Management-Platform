@@ -15,7 +15,7 @@
 * **核心目标（Goal）**：以 Python（FastAPI）为核心构建统一的 API-First 后端服务，先行落地响应式 Web \+ PWA 应用，完整还原参考工作台的核心模块与交互；通过 OpenAPI 契约与模块化设计，确保后续可低成本封装或开发 iOS/Android 原生 App。  
 * **核心目标（Goal）**：实现任务、日程、日历、分类、标签与统计指标的实时联动，支持中国农历日期显示、本地/云端提醒推送、离线浏览与草稿同步。  
 * **核心目标（Goal）**：提供可插拔的 AI 助手模块，支持自然语言新建任务/日程、生成工作周报与复盘摘要，并基于个人资料知识库进行语义检索问答。  
-* **非目标（Non-Goal）**：MVP 阶段不做重型多人团队协作（如复杂 RBAC 权限矩阵、企业级审批流）；多用户仅作为数据结构中的 user\_id 预留字段，以单用户/小家庭自托管为首要场景。  
+* **非目标（Non-Goal）**：MVP 阶段不做重型多人团队协作（如复杂 RBAC 权限矩阵、企业级审批流）；多用户仅作为数据结构中的 `user_id` 预留字段，以单用户/小家庭自托管为首要场景。  
 * **非目标（Non-Goal）**：MVP 阶段不直接对接真实银行账户自动记账或医疗器械硬件 SDK，财务与健康数据优先支持手动录入、CSV 导入及后续 API 扩展。  
 * **非目标（Non-Goal）**：MVP 阶段不同步发布 iOS/Android 原生安装包，但所有前端资源、认证机制与 API 契约均须满足未来 Capacitor/Flutter/React Native 接入要求。
 
@@ -45,7 +45,7 @@
 
 ## 2.2 左侧导航与标签体系
 
-左侧导航栏宽度建议 220px（平板可折叠为图标栏 72px，移动端转为底部 Tab Bar \+ 抽屉菜单）。顶部为品牌名称「个人管理工作台」及副标题「工作·学习·生活·成长」，中部为 11 个功能模块，底部为「我的标签」快速筛选区（工作、学习、生活、健康、家庭、长期目标）。
+左侧导航栏宽度建议 `220px`（平板可折叠为图标栏 `72px`，移动端转为底部 Tab Bar \+ 抽屉菜单）。顶部为品牌名称「个人管理工作台」及副标题「工作·学习·生活·成长」，中部为 11 个功能模块，底部为「我的标签」快速筛选区（工作、学习、生活、健康、家庭、长期目标）。
 
 ## 2.3 设计令牌（Design Tokens）
 
@@ -53,19 +53,19 @@
 
 | 令牌类别 | 变量名 | 默认值（Soft Rose） | 使用说明 |
 | :---- | :---- | :---- | :---- |
-| 页面背景 | \--bg-canvas | \#FDF0F4 | 主工作区浅粉渐变底色 |
-| 侧边栏背景 | \--bg-sidebar | \#FCE8EE | 左侧导航栏底色 |
-| 卡片表面 | \--bg-surface | \#FFFFFF | 模块卡片、弹窗、输入框底色 |
-| 主强调色 | \--color-primary | \#E05A8D | 选中日期、激活 Tab、主按钮、进度环 |
-| 主色浅底 | \--color-primary-soft | \#FBE3EC | 侧边栏激活项、快捷图标底色 |
-| 成功色 | \--color-success | \#2E9B5F | 已完成状态勾标 |
-| 警示/紧急 | \--color-danger | \#D93025 | 重要紧急提醒、逾期标签 |
-| 主文字色 | \--text-primary | \#2C2A2E | 标题、正文、核心数字 |
-| 次文字色 | \--text-secondary | \#7A757D | 副标题、时间戳、辅助说明 |
-| 边框色 | \--border-subtle | \#F2DCE4 | 卡片描边、分割线 |
-| 卡片圆角 | \--radius-card | 16px | 所有仪表盘卡片统一圆角 |
-| 胶囊圆角 | \--radius-pill | 9999px | Tab、标签徽章、按钮 |
-| 字体家族 | \--font-sans | Inter, "PingFang SC", "Microsoft YaHei", sans-serif | 中英文混排清晰易读 |
+| 页面背景 | `--bg-canvas` | `#FDF0F4` | 主工作区浅粉渐变底色 |
+| 侧边栏背景 | `--bg-sidebar` | `#FCE8EE` | 左侧导航栏底色 |
+| 卡片表面 | `--bg-surface` | `#FFFFFF` | 模块卡片、弹窗、输入框底色 |
+| 主强调色 | `--color-primary` | `#E05A8D` | 选中日期、激活 Tab、主按钮、进度环 |
+| 主色浅底 | `--color-primary-soft` | `#FBE3EC` | 侧边栏激活项、快捷图标底色 |
+| 成功色 | `--color-success` | `#2E9B5F` | 已完成状态勾标 |
+| 警示/紧急 | `--color-danger` | `#D93025` | 重要紧急提醒、逾期标签 |
+| 主文字色 | `--text-primary` | `#2C2A2E` | 标题、正文、核心数字 |
+| 次文字色 | `--text-secondary` | `#7A757D` | 副标题、时间戳、辅助说明 |
+| 边框色 | `--border-subtle` | `#F2DCE4` | 卡片描边、分割线 |
+| 卡片圆角 | `--radius-card` | `16px` | 所有仪表盘卡片统一圆角 |
+| 胶囊圆角 | `--radius-pill` | `9999px` | Tab、标签徽章、按钮 |
+| 字体家族 | `--font-sans` | `Inter, "PingFang SC", "Microsoft YaHei", sans-serif` | 中英文混排清晰易读 |
 
 ## 2.4 响应式断点规范
 
@@ -83,7 +83,7 @@
 | :---- | :---- | :---- | :---- |
 | 工作台（Dashboard） | P0 | 动态问候、公历/农历显示、4 个 KPI 卡片、今日时间轴、任务分类 Tab 卡片、月历排程、6 大分类入口、本周完成率环形图、重要提醒、6 个快捷入口 | 所有卡片数据来自后端聚合 API；勾选任务后 KPI 与环形图实时刷新；切换日历日期可联动筛选当天时间轴 |
 | 任务管理 | P0 | 任务 CRUD、状态流转（待安排/待开始/进行中/已完成/已取消）、优先级、所属分类与多标签、截止时间、子任务清单、搜索与筛选 | 支持列表与看板视图切换；支持键盘快捷键新建；批量勾选与软删除恢复正常 |
-| 日程日历 | P0 | 月/周/日视图、时间块（Time Block）创建与编辑、重复规则（每天/工作日/每周/每月）、任务拖入日历生成日程、农历与节假日标注 | 与「今日时间安排」共用同一数据源；时间冲突给予柔和提示；支持 .ics 日历导出 |
+| 日程日历 | P0 | 月/周/日视图、时间块（Time Block）创建与编辑、重复规则（每天/工作日/每周/每月）、任务拖入日历生成日程、农历与节假日标注 | 与「今日时间安排」共用同一数据源；时间冲突给予柔和提示；支持 `.ics` 日历导出 |
 | 标签与分类 | P0 | 预设 6 大分类（工作规划/学习成长/健康管理/生活事务/财务管理/长期目标）与 6 个常用标签；支持用户自定义增删改查与颜色配置 | 任意模块条目均支持关联标签；点击左侧「我的标签」可跨模块聚合查看关联内容 |
 | 提醒与通知 | P0 | 站内通知中心、未读角标、定时提醒规则（提前 10 分钟/30 分钟/1 天）、Web Push 浏览器推送 | 后台定时任务按时触发推送；用户点击推送可直接跳转对应任务或日程详情 |
 | 项目管理 | P1 | 项目卡片（目标、起止时间、进度条、状态）、项目下关联任务/日程/资料/笔记、里程碑节点 | 任务完成后自动重算项目完成百分比；支持归档已完结项目 |
@@ -94,13 +94,13 @@
 | 资料知识库 | P1 | 树形文件夹/分类管理、Markdown 文档编辑器、网页书签收藏、附件上传、全文检索 | 支持实时预览与自动保存；支持被任务/项目/学习模块双向引用 |
 | 复盘总结 | P1 | 日/周/月复盘模板、自动汇总周期内完成任务数/学习时长/运动次数/收支情况、工作周报一键生成 | 可根据结构化模板手动补充心得并存档为历史复盘报告 |
 | AI 助手 | P2 | 多轮对话、自然语言快速录入（解析意图生成任务/日程/记账）、周报与复盘草稿生成、基于知识库的 RAG 问答 | 写入类操作须弹出二次确认卡片；支持配置模型 API Key 与本地 Ollama |
-| 系统设置与数据 | P0 | 个人信息与问候语配置、主题切换、时区设置（默认 Asia/Shanghai）、JSON/Markdown 全量数据导出与备份 | 支持一键导出个人全部数据备份包；敏感 API Key 仅后端加密存储 |
+| 系统设置与数据 | P0 | 个人信息与问候语配置、主题切换、时区设置（默认 `Asia/Shanghai`）、JSON/Markdown 全量数据导出与备份 | 支持一键导出个人全部数据备份包；敏感 API Key 仅后端加密存储 |
 
 ## 3.1 关键交互细节
 
-* **农历与节假日计算**：后端通过 Python 库 lunar-python 统一返回当日公历、星期、农历（如「冬月初六」）、节气与法定节假日标记，确保 Web、PWA 与未来原生 App 口径一致。  
+* **农历与节假日计算**：后端通过 Python 库 `lunar-python` 统一返回当日公历、星期、农历（如「冬月初六」）、节气与法定节假日标记，确保 Web、PWA 与未来原生 App 口径一致。  
 * **快捷入口联动**：点击底部「新建任务」「新建日程」「随手笔记」直接弹出轻量居中弹窗（移动端为底部抽屉 Bottom Sheet），无需离开工作台；「工作汇报」直接打开当周已聚合完成的任务列表并生成 Markdown 草稿；「资料库」和「AI 助手」支持快捷路由或侧边滑出面板。  
-* **任务与时间块双向联动**：支持为某条任务绑定 scheduled\_start / scheduled\_end，绑定后自动出现在「今日时间安排」时间轴及月历圆点中；在时间轴点击完成圆圈，同步更新任务完成状态。
+* **任务与时间块双向联动**：支持为某条任务绑定 `scheduled_start` / `scheduled_end`，绑定后自动出现在「今日时间安排」时间轴及月历圆点中；在时间轴点击完成圆圈，同步更新任务完成状态。
 
 ---
 
@@ -114,10 +114,10 @@
 | :---- | :---- | :---- | :---- |
 | 后端主语言与框架 | **Python 3.12 \+ FastAPI** | Django \+ DRF | 原生异步、性能优秀、自动生成 OpenAPI 3.1 文档，非常适合 Codex 基于 Schema 协同开发 |
 | ORM 与数据库迁移 | **SQLAlchemy 2.0 \+ Alembic** | SQLModel | 生态成熟，复杂查询与异步支持稳定，迁移版本可控 |
-| 数据库 | **SQLite（本地开发/MVP）→ PostgreSQL（生产）** | MySQL | 开发期零配置启动，生产期平滑切换 PG 并支持 pgvector 扩展 |
+| 数据库 | **SQLite（本地开发/MVP）→ PostgreSQL（生产）** | MySQL | 开发期零配置启动，生产期平滑切换 PG 并支持 `pgvector` 扩展 |
 | 缓存与定时任务 | **APScheduler（MVP）→ Celery/Taskiq \+ Redis（进阶）** | 仅系统 Cron | MVP 减少运维组件，单容器即可跑通提醒推送与每日统计任务 |
 | 农历与数据校验 | **lunar-python \+ Pydantic v2** | sxtwl | 精准支持中国农历、干支与节气，Pydantic v2 提供强类型输入输出校验 |
-| 文件与附件存储 | **本地磁盘挂载（MVP）→ S3 兼容对象存储** | MinIO | 统一抽象 StorageService 接口，方便自托管或云端部署 |
+| 文件与附件存储 | **本地磁盘挂载（MVP）→ S3 兼容对象存储** | MinIO | 统一抽象 `StorageService` 接口，方便自托管或云端部署 |
 | AI 与 RAG 扩展 | **httpx / OpenAI SDK / LiteLLM 适配层** | LangChain | 轻量化封装，避免重框架依赖，便于接入 Gemini、OpenAI、DeepSeek 或本地 Ollama |
 | Web \+ PWA 前端 | **React 18 \+ Vite \+ TypeScript \+ Tailwind CSS \+ vite-plugin-pwa** | FastAPI \+ HTMX \+ Alpine.js（纯 Python 快速原型） | React/Vite 生态提供最成熟的离线缓存、图表（ECharts/Recharts）、拖拽与 Capacitor 原生打包能力 |
 | Web Push 推送 | **pywebpush（VAPID 协议）** | 轮询站内信 | 标准浏览器推送协议，PWA 安装到手机主屏后即可接收系统级通知 |
@@ -130,12 +130,12 @@
 
 1. **阶段一：响应式 Web**：桌面浏览器与手机浏览器均可直接访问，HTTPS 环境下启用完整认证与加密传输。  
 2. **阶段二：PWA 可安装应用**：  
-   * 配置 manifest.webmanifest（应用名「个人管理工作台」、display: "standalone"、粉白主题色 \#FDF0F4、192px/512px 图标与快捷方式 Shortcuts）。  
+   * 配置 `manifest.webmanifest`（应用名「个人管理工作台」、`display: "standalone"`、粉白主题色 `#FDF0F4`、192px/512px 图标与快捷方式 Shortcuts）。  
    * 配置 Service Worker（Workbox）：静态资源 Cache-First，核心只读 API（今日概览、任务列表）采用 Stale-While-Revalidate，离线写操作暂存 IndexedDB 队列并在网络恢复后自动重放（Sync Queue）。  
    * 接入 Web Push（VAPID），支持后台提醒通知。  
 3. **阶段三：原生 App 部署（iOS / Android）**：  
    * **推荐路径 A（最快落地）：Capacitor 封装**。直接复用现有 React/Vite PWA 构建产物打包为原生 iOS/Android 工程，按需接入原生推送（FCM/APNs）、生物识别解锁（Face ID/指纹）、本地提醒与桌面小组件。  
-   * **推荐路径 B（极致原生体验）：Flutter / React Native 重构端侧**。基于 FastAPI 自动生成的 openapi.json，一键生成强类型 Dart/TypeScript API Client，Python 后端 100% 复用。
+   * **推荐路径 B（极致原生体验）：Flutter / React Native 重构端侧**。基于 FastAPI 自动生成的 `openapi.json`，一键生成强类型 Dart/TypeScript API Client，Python 后端 100% 复用。
 
 ## 4.3 推荐项目目录结构（Codex 友好）
 
@@ -175,36 +175,36 @@ personal-workspace/
 
 # 5\. 核心数据模型设计
 
-所有业务表均遵循统一规范：使用 UUID 或自增 BigInteger 作为主键（推荐 **UUID 字符串** 以兼容未来的离线端生成主键与多端同步）；统一包含 user\_id、created\_at、updated\_at（UTC 存储，前端按用户时区渲染）以及软删除字段 deleted\_at（可选）。
+所有业务表均遵循统一规范：使用 `UUID` 或自增 `BigInteger` 作为主键（推荐 **UUID 字符串** 以兼容未来的离线端生成主键与多端同步）；统一包含 `user_id`、`created_at`、`updated_at`（UTC 存储，前端按用户时区渲染）以及软删除字段 `deleted_at`（可选）。
 
 | 数据表名 | 用途 | 核心字段与类型 | 关键索引与关系 |
 | :---- | :---- | :---- | :---- |
-| users | 用户账号与偏好 | id, email(唯一), password\_hash, display\_name, avatar\_url, greeting\_motto, timezone(默认Asia/Shanghai), theme(默认soft\_rose), settings\_json | 索引：email |
-| categories | 工作与生活大分类 | id, user\_id, slug(work/study/health/life/finance/goal), name, subtitle, icon, color, sort\_order, is\_system | 唯一：(user\_id, slug) |
-| tags | 用户标签 | id, user\_id, name, color, sort\_order | 唯一：(user\_id, name) |
-| tag\_links | 多态标签关联 | id, user\_id, tag\_id, entity\_type(task/event/project/note/kb), entity\_id | 联合索引：(user\_id, entity\_type, entity\_id) |
-| projects | 项目管理 | id, user\_id, category\_id, title, description, status(active/paused/done/archived), start\_date, due\_date, progress\_pct | 关联：tasks.project\_id |
-| tasks | 任务管理 | id, user\_id, category\_id, project\_id(可空), parent\_task\_id(子任务), title, description, status(inbox/todo/in\_progress/done/cancelled), priority(1-4), due\_at, scheduled\_start, scheduled\_end, estimated\_min, completed\_at, sort\_order | 索引：(user\_id, status, due\_at), (user\_id, scheduled\_start) |
-| events | 日程与时间块 | id, user\_id, category\_id, task\_id(可空), title, description, start\_at, end\_at, all\_day, icon, status(pending/in\_progress/done), recurrence\_rule(RRULE), location | 索引：(user\_id, start\_at, end\_at) |
-| reminders | 重要提醒规则 | id, user\_id, entity\_type, entity\_id, title, remind\_at, severity(normal/urgent), channels\_json(in\_app/web\_push), is\_sent, sent\_at, is\_read | 索引：(is\_sent, remind\_at) |
-| push\_subscriptions | PWA 推送订阅 | id, user\_id, endpoint, p256dh, auth, user\_agent, is\_active | 唯一：endpoint |
-| learning\_items | 学习成长记录 | id, user\_id, title, kind(course/book/skill/cert), target\_minutes, logged\_minutes, status, notes\_md, last\_studied\_at | 关联：learning\_logs |
-| health\_logs | 健康管理记录 | id, user\_id, log\_date, kind(workout/meal/sleep/weight/water), value\_num, unit, duration\_min, note, meta\_json | 索引：(user\_id, log\_date, kind) |
-| life\_entries | 生活记录/清单 | id, user\_id, kind(shopping/chore/travel/mood/note), title, content\_md, is\_checked, entry\_date, mood\_score, meta\_json | 索引：(user\_id, kind, entry\_date) |
-| finance\_records | 财务收支流水 | id, user\_id, record\_type(income/expense/saving), amount\_cents(整数分), currency(CNY), category\_name, occurred\_at, note | 索引：(user\_id, occurred\_at) |
-| finance\_budgets | 分类预算与储蓄目标 | id, user\_id, month(YYYY-MM), category\_name, budget\_cents, goal\_target\_cents | 唯一：(user\_id, month, category\_name) |
-| kb\_nodes | 资料知识库 | id, user\_id, parent\_id(可空), node\_type(folder/doc/bookmark/file), title, content\_md, url, file\_path, mime\_type, is\_pinned | 索引：(user\_id, parent\_id) |
-| reviews | 复盘总结与周报 | id, user\_id, period\_type(daily/weekly/monthly/yearly), period\_start, period\_end, title, summary\_md, metrics\_snapshot\_json, ai\_generated | 索引：(user\_id, period\_type, period\_start) |
-| ai\_conversations | AI 对话会话 | id, user\_id, title, provider, model, created\_at | 关联：ai\_messages |
-| ai\_messages | AI 对话消息 | id, conversation\_id, role(user/assistant/tool), content, tool\_calls\_json, created\_at | 索引：conversation\_id |
+| `users` | 用户账号与偏好 | `id`, `email`(唯一), `password_hash`, `display_name`, `avatar_url`, `greeting_motto`, `timezone`(默认`Asia/Shanghai`), `theme`(默认`soft_rose`), `settings_json` | 索引：`email` |
+| `categories` | 工作与生活大分类 | `id`, `user_id`, `slug`(work/study/health/life/finance/goal), `name`, `subtitle`, `icon`, `color`, `sort_order`, `is_system` | 唯一：`(user_id, slug)` |
+| `tags` | 用户标签 | `id`, `user_id`, `name`, `color`, `sort_order` | 唯一：`(user_id, name)` |
+| `tag_links` | 多态标签关联 | `id`, `user_id`, `tag_id`, `entity_type`(task/event/project/note/kb), `entity_id` | 联合索引：`(user_id, entity_type, entity_id)` |
+| `projects` | 项目管理 | `id`, `user_id`, `category_id`, `title`, `description`, `status`(active/paused/done/archived), `start_date`, `due_date`, `progress_pct` | 关联：`tasks.project_id` |
+| `tasks` | 任务管理 | `id`, `user_id`, `category_id`, `project_id`(可空), `parent_task_id`(子任务), `title`, `description`, `status`(inbox/todo/in\_progress/done/cancelled), `priority`(1-4), `due_at`, `scheduled_start`, `scheduled_end`, `estimated_min`, `completed_at`, `sort_order` | 索引：`(user_id, status, due_at)`, `(user_id, scheduled_start)` |
+| `events` | 日程与时间块 | `id`, `user_id`, `category_id`, `task_id`(可空), `title`, `description`, `start_at`, `end_at`, `all_day`, `icon`, `status`(pending/in\_progress/done), `recurrence_rule`(RRULE), `location` | 索引：`(user_id, start_at, end_at)` |
+| `reminders` | 重要提醒规则 | `id`, `user_id`, `entity_type`, `entity_id`, `title`, `remind_at`, `severity`(normal/urgent), `channels_json`(in\_app/web\_push), `is_sent`, `sent_at`, `is_read` | 索引：`(is_sent, remind_at)` |
+| `push_subscriptions` | PWA 推送订阅 | `id`, `user_id`, `endpoint`, `p256dh`, `auth`, `user_agent`, `is_active` | 唯一：`endpoint` |
+| `learning_items` | 学习成长记录 | `id`, `user_id`, `title`, `kind`(course/book/skill/cert), `target_minutes`, `logged_minutes`, `status`, `notes_md`, `last_studied_at` | 关联：`learning_logs` |
+| `health_logs` | 健康管理记录 | `id`, `user_id`, `log_date`, `kind`(workout/meal/sleep/weight/water), `value_num`, `unit`, `duration_min`, `note`, `meta_json` | 索引：`(user_id, log_date, kind)` |
+| `life_entries` | 生活记录/清单 | `id`, `user_id`, `kind`(shopping/chore/travel/mood/note), `title`, `content_md`, `is_checked`, `entry_date`, `mood_score`, `meta_json` | 索引：`(user_id, kind, entry_date)` |
+| `finance_records` | 财务收支流水 | `id`, `user_id`, `record_type`(income/expense/saving), `amount_cents`(整数分), `currency`(CNY), `category_name`, `occurred_at`, `note` | 索引：`(user_id, occurred_at)` |
+| `finance_budgets` | 分类预算与储蓄目标 | `id`, `user_id`, `month`(YYYY-MM), `category_name`, `budget_cents`, `goal_target_cents` | 唯一：`(user_id, month, category_name)` |
+| `kb_nodes` | 资料知识库 | `id`, `user_id`, `parent_id`(可空), `node_type`(folder/doc/bookmark/file), `title`, `content_md`, `url`, `file_path`, `mime_type`, `is_pinned` | 索引：`(user_id, parent_id)` |
+| `reviews` | 复盘总结与周报 | `id`, `user_id`, `period_type`(daily/weekly/monthly/yearly), `period_start`, `period_end`, `title`, `summary_md`, `metrics_snapshot_json`, `ai_generated` | 索引：`(user_id, period_type, period_start)` |
+| `ai_conversations` | AI 对话会话 | `id`, `user_id`, `title`, `provider`, `model`, `created_at` | 关联：`ai_messages` |
+| `ai_messages` | AI 对话消息 | `id`, `conversation_id`, `role`(user/assistant/tool), `content`, `tool_calls_json`, `created_at` | 索引：`conversation_id` |
 
-> **财务金额精度规范**：amount\_cents、budget\_cents 等金额字段一律以**最小货币单位（分）的整数**存储，严禁使用浮点数 float，避免精度丢失。
+> **财务金额精度规范**：`amount_cents`、`budget_cents` 等金额字段一律以**最小货币单位（分）的整数**存储，严禁使用浮点数 `float`，避免精度丢失。
 
 ---
 
-# 6\. API 接口契约规范（/api/v1）
+# 6\. API 接口契约规范（`/api/v1`）
 
-后端统一使用 RESTful JSON 风格，并开启 FastAPI 自动文档 /docs（Swagger UI）与 /openapi.json。认证方式使用 **JWT（Access Token 短效 \+ HttpOnly Refresh Token Cookie）**，同时支持未来原生 App 切换为 Authorization: Bearer 令牌头。
+后端统一使用 RESTful JSON 风格，并开启 FastAPI 自动文档 `/docs`（Swagger UI）与 `/openapi.json`。认证方式使用 **JWT（Access Token 短效 \+ HttpOnly Refresh Token Cookie）**，同时支持未来原生 App 切换为 `Authorization: Bearer` 令牌头。
 
 ## 6.1 统一响应格式与错误码
 
@@ -232,42 +232,42 @@ personal-workspace/
 
 | 分组 | Method | 路径 | 功能说明 |
 | :---- | :---- | :---- | :---- |
-| 认证 | POST | /api/v1/auth/register / login / refresh / logout | 用户注册、登录、刷新令牌与登出 |
-| 用户 | GET / PATCH | /api/v1/me | 获取/更新个人资料、问候语、时区与主题 |
-| 工作台 | GET | /api/v1/dashboard/summary?date=YYYY-MM-DD | 一次性聚合返回问候信息、农历、KPI 计数、今日时间轴、待办任务 Tab、当月有事件日期点、本周完成率及重要提醒 |
-| 任务 | GET / POST | /api/v1/tasks | 分页/筛选查询任务（支持 status, category, tag, due, q）；新建任务 |
-| 任务 | GET / PATCH / DELETE | /api/v1/tasks/{task\_id} | 查看、更新状态/字段、软删除任务 |
-| 任务 | POST | /api/v1/tasks/{task\_id}/toggle | 一键切换完成状态并同步返回最新 KPI 快照 |
-| 日程 | GET / POST | /api/v1/events?start=...\&end=... | 按时间范围查询日程与时间块；新建日程 |
-| 日程 | PATCH / DELETE | /api/v1/events/{event\_id} | 更新时间块（支持拖拽改期）或删除 |
-| 日历 | GET | /api/v1/calendar/month?year=2026\&month=12 | 返回整月公历、农历、节气与每日事项计数圆点 |
-| 分类/标签 | GET / POST / PATCH | /api/v1/categories, /api/v1/tags | 管理 6 大分类与自定义标签 |
-| 提醒/推送 | GET / POST / PATCH | /api/v1/reminders, /api/v1/push/subscribe | 管理提醒列表、已读状态及 PWA Web Push 订阅 |
-| 业务模块 | CRUD | /api/v1/projects, /learning, /health, /life, /finance, /kb, /reviews | 各扩展模块标准 CRUD 接口及统计接口（如 /finance/summary?month=...） |
-| AI 助手 | POST | /api/v1/ai/chat（支持 SSE 流式） | 多轮对话、自然语言解析意图并返回待确认的 Tool Action 卡片 |
-| AI 助手 | POST | /api/v1/ai/actions/confirm | 用户确认后执行 AI 建议的写入操作（新建任务/日程/记账等） |
-| 导入导出 | GET | /api/v1/export/backup | 导出全量 JSON/Markdown 备份压缩包 |
+| 认证 | POST | `/api/v1/auth/register` / `login` / `refresh` / `logout` | 用户注册、登录、刷新令牌与登出 |
+| 用户 | GET / PATCH | `/api/v1/me` | 获取/更新个人资料、问候语、时区与主题 |
+| 工作台 | GET | `/api/v1/dashboard/summary?date=YYYY-MM-DD` | 一次性聚合返回问候信息、农历、KPI 计数、今日时间轴、待办任务 Tab、当月有事件日期点、本周完成率及重要提醒 |
+| 任务 | GET / POST | `/api/v1/tasks` | 分页/筛选查询任务（支持 `status`, `category`, `tag`, `due`, `q`）；新建任务 |
+| 任务 | GET / PATCH / DELETE | `/api/v1/tasks/{task_id}` | 查看、更新状态/字段、软删除任务 |
+| 任务 | POST | `/api/v1/tasks/{task_id}/toggle` | 一键切换完成状态并同步返回最新 KPI 快照 |
+| 日程 | GET / POST | `/api/v1/events?start=...&end=...` | 按时间范围查询日程与时间块；新建日程 |
+| 日程 | PATCH / DELETE | `/api/v1/events/{event_id}` | 更新时间块（支持拖拽改期）或删除 |
+| 日历 | GET | `/api/v1/calendar/month?year=2026&month=12` | 返回整月公历、农历、节气与每日事项计数圆点 |
+| 分类/标签 | GET / POST / PATCH | `/api/v1/categories`, `/api/v1/tags` | 管理 6 大分类与自定义标签 |
+| 提醒/推送 | GET / POST / PATCH | `/api/v1/reminders`, `/api/v1/push/subscribe` | 管理提醒列表、已读状态及 PWA Web Push 订阅 |
+| 业务模块 | CRUD | `/api/v1/projects`, `/learning`, `/health`, `/life`, `/finance`, `/kb`, `/reviews` | 各扩展模块标准 CRUD 接口及统计接口（如 `/finance/summary?month=...`） |
+| AI 助手 | POST | `/api/v1/ai/chat`（支持 SSE 流式） | 多轮对话、自然语言解析意图并返回待确认的 Tool Action 卡片 |
+| AI 助手 | POST | `/api/v1/ai/actions/confirm` | 用户确认后执行 AI 建议的写入操作（新建任务/日程/记账等） |
+| 导入导出 | GET | `/api/v1/export/backup` | 导出全量 JSON/Markdown 备份压缩包 |
 
 ---
 
 # 7\. AI 助手与自动化能力设计
 
-AI 助手定位为「个人效率副驾驶」，而不是孤立的聊天框。所有 AI 调用统一经过后端 AIService 适配器处理，前端不直接接触任何 LLM API Key。
+AI 助手定位为「个人效率副驾驶」，而不是孤立的聊天框。所有 AI 调用统一经过后端 `AIService` 适配器处理，前端不直接接触任何 LLM API Key。
 
-* **自然语言快速录入**：用户说「明天下午 3 点和供应商对接 1 小时，提醒我提前 15 分钟」，AI 解析为结构化 create\_event 与 create\_reminder 建议卡片，**经用户一键确认后落库**，避免幻觉误操作。  
-* **自动工作周报与复盘**：基于 reviews 聚合引擎读取指定周期的已完成任务、项目里程碑、学习时长与运动记录，交由 AI 润色为结构化周报（本周成果、关键问题、下周计划），支持直接编辑保存或导出 Markdown。  
-* **知识库问答（RAG）**：在进阶阶段为 kb\_nodes 文档生成分块与向量（支持 PostgreSQL pgvector 或本地轻量 FAISS），AI 回答学习或工作问题时自动附带个人笔记来源引用。  
+* **自然语言快速录入**：用户说「明天下午 3 点和供应商对接 1 小时，提醒我提前 15 分钟」，AI 解析为结构化 `create_event` 与 `create_reminder` 建议卡片，**经用户一键确认后落库**，避免幻觉误操作。  
+* **自动工作周报与复盘**：基于 `reviews` 聚合引擎读取指定周期的已完成任务、项目里程碑、学习时长与运动记录，交由 AI 润色为结构化周报（本周成果、关键问题、下周计划），支持直接编辑保存或导出 Markdown。  
+* **知识库问答（RAG）**：在进阶阶段为 `kb_nodes` 文档生成分块与向量（支持 PostgreSQL `pgvector` 或本地轻量 FAISS），AI 回答学习或工作问题时自动附带个人笔记来源引用。  
 * **模型可插拔与隐私保护**：通过环境变量或设置页配置兼容 OpenAI 格式的接口（如 Gemini、OpenAI、DeepSeek 或本地部署的 Ollama），并在提示词层支持开关「是否允许发送财务/健康明细」。
 
 ---
 
 # 8\. 非功能性需求
 
-* **安全性与隐私**：密码使用 Argon2id 或 bcrypt 哈希；JWT 密钥、VAPID 私钥与 LLM Key 仅通过环境变量读取，禁止写入代码仓库；开启严格 CORS 白名单、CSRF 防护（Cookie 模式下）与基础限流；所有文件上传校验 MIME 类型与大小上限（默认 20MB），防止路径穿越。  
-* **性能指标**：工作台首屏 /dashboard/summary 服务端响应 P95 小于 200ms（本地/小规模数据）；前端 PWA 首屏 FCP 小于 1.5s，静态资源采用内容哈希强缓存。  
+* **安全性与隐私**：密码使用 `Argon2id` 或 `bcrypt` 哈希；JWT 密钥、VAPID 私钥与 LLM Key 仅通过环境变量读取，禁止写入代码仓库；开启严格 CORS 白名单、CSRF 防护（Cookie 模式下）与基础限流；所有文件上传校验 MIME 类型与大小上限（默认 20MB），防止路径穿越。  
+* **性能指标**：工作台首屏 `/dashboard/summary` 服务端响应 P95 小于 `200ms`（本地/小规模数据）；前端 PWA 首屏 FCP 小于 `1.5s`，静态资源采用内容哈希强缓存。  
 * **离线与可靠性**：PWA 断网时仍可查看最近缓存的工作台、任务与日程；离线新增/勾选任务写入本地队列，恢复联网后按时间戳或乐观锁同步。  
 * **可移植与备份**：支持 Docker Compose 一键部署；提供每日自动数据库备份脚本与前端一键全量导出（JSON \+ Markdown），保证个人数据永不被单一平台锁定。  
-* **无障碍与可用性**：所有按钮与图标具备 aria-label 与键盘焦点样式；支持浅色/深色对比度达标（正文对比度 \>= 4.5:1）。
+* **无障碍与可用性**：所有按钮与图标具备 `aria-label` 与键盘焦点样式；支持浅色/深色对比度达标（正文对比度 \>= 4.5:1）。
 
 ---
 
@@ -277,11 +277,11 @@ AI 助手定位为「个人效率副驾驶」，而不是孤立的聊天框。�
 
 | 阶段 | 目标与交付内容 | 核心验收标准 |
 | :---- | :---- | :---- |
-| **Phase 0：工程脚手架与基础设施** | 创建 Monorepo 目录结构、FastAPI 项目（pyproject.toml）、SQLAlchemy \+ Alembic 初始配置、React/Vite/Tailwind 前端与 tokens.css、docker-compose.yml、.env.example | docker compose up 或本地双端启动成功；/api/v1/health 返回 200；pytest 与 npm run build 均通过 |
-| **Phase 1：认证与 MVP 核心工作台** | 实现用户认证、分类/标签、tasks、events、reminders 与 lunar-python 农历服务；开发 /dashboard/summary 与完整参考图样式的主工作台页面（KPI、时间轴、任务 Tab、月历、6 大分类、完成率环形图、快捷入口） | 登录后完整呈现参考图布局与响应式适配；增删改查任务/日程后 KPI、时间轴、月历圆点与环形图实时联动 |
+| **Phase 0：工程脚手架与基础设施** | 创建 Monorepo 目录结构、FastAPI 项目（`pyproject.toml`）、SQLAlchemy \+ Alembic 初始配置、React/Vite/Tailwind 前端与 `tokens.css`、`docker-compose.yml`、`.env.example` | `docker compose up` 或本地双端启动成功；`/api/v1/health` 返回 200；`pytest` 与 `npm run build` 均通过 |
+| **Phase 1：认证与 MVP 核心工作台** | 实现用户认证、分类/标签、`tasks`、`events`、`reminders` 与 `lunar-python` 农历服务；开发 `/dashboard/summary` 与完整参考图样式的主工作台页面（KPI、时间轴、任务 Tab、月历、6 大分类、完成率环形图、快捷入口） | 登录后完整呈现参考图布局与响应式适配；增删改查任务/日程后 KPI、时间轴、月历圆点与环形图实时联动 |
 | **Phase 2：扩展生活与知识模块** | 依次完成项目管理、学习成长、健康管理、生活记录、财务管理（含预算预警与 CSV 导入导出）、资料知识库（Markdown 编辑器）与复盘总结模块 | 左侧 11 个导航模块全部可真实读写数据库；「我的标签」可跨模块筛选关联记录；全量备份导出可用 |
-| **Phase 3：PWA 离线化与提醒推送** | 配置 manifest.webmanifest、Workbox Service Worker、IndexedDB 离线写队列；后端接入 APScheduler 与 pywebpush（VAPID）完成浏览器系统级推送 | Lighthouse PWA 检测核心项通过；手机 Chrome/Safari 可「添加到主屏幕」独立运行；离线勾选联网后自动同步；定时提醒成功弹窗推送 |
-| **Phase 4：AI 助手与知识库检索** | 接入后端 AIService 适配器、SSE 流式对话、自然语言创建任务/日程确认卡片、一键生成工作周报；进阶接入文档向量检索（RAG） | 对话创建任务/日程需用户点击确认方可写入；可根据本周真实数据生成周报草稿 |
+| **Phase 3：PWA 离线化与提醒推送** | 配置 `manifest.webmanifest`、Workbox Service Worker、IndexedDB 离线写队列；后端接入 APScheduler 与 `pywebpush`（VAPID）完成浏览器系统级推送 | Lighthouse PWA 检测核心项通过；手机 Chrome/Safari 可「添加到主屏幕」独立运行；离线勾选联网后自动同步；定时提醒成功弹窗推送 |
+| **Phase 4：AI 助手与知识库检索** | 接入后端 `AIService` 适配器、SSE 流式对话、自然语言创建任务/日程确认卡片、一键生成工作周报；进阶接入文档向量检索（RAG） | 对话创建任务/日程需用户点击确认方可写入；可根据本周真实数据生成周报草稿 |
 | **Phase 5：原生 App 打包与发布** | 引入 Capacitor 封装现有前端工程，配置 iOS/Android 工程、应用图标、启动屏、原生推送与生物识别解锁 | 成功构建调试包并连接同一套 Python HTTPS 后端稳定运行 |
 
 ---
@@ -290,13 +290,13 @@ AI 助手定位为「个人效率副驾驶」，而不是孤立的聊天框。�
 
 ## 10.1 自动化测试与代码质量
 
-* **后端（Python）**：使用 pytest \+ pytest-asyncio \+ httpx 编写单元测试与 API 集成测试（重点覆盖认证、任务状态流转、农历计算、月历聚合、金额分值计算、提醒调度）；使用 ruff 进行代码风格与 Lint 检查，mypy 进行核心服务类型检查。  
-* **前端（Web \+ PWA）**：使用 ESLint \+ TypeScript 严格模式；关键流程（登录 → 新建任务 → 勾选完成 → 刷新保留状态 → 切换月历）使用 Playwright 编写端到端测试。
+* **后端（Python）**：使用 `pytest` \+ `pytest-asyncio` \+ `httpx` 编写单元测试与 API 集成测试（重点覆盖认证、任务状态流转、农历计算、月历聚合、金额分值计算、提醒调度）；使用 `ruff` 进行代码风格与 Lint 检查，`mypy` 进行核心服务类型检查。  
+* **前端（Web \+ PWA）**：使用 `ESLint` \+ `TypeScript` 严格模式；关键流程（登录 → 新建任务 → 勾选完成 → 刷新保留状态 → 切换月历）使用 `Playwright` 编写端到端测试。
 
 ## 10.2 部署与 HTTPS 要求
 
-* **PWA 强依赖 HTTPS**：浏览器仅在 https\:// 或 localhost 环境下允许注册 Service Worker 与 Web Push 推送。生产环境建议使用 docker-compose.yml 搭配 **Caddy**（自动签发 Let's Encrypt 证书）或 **Nginx** 反向代理前端静态资源与 /api/ 接口。  
-* **环境变量清单**（写入 .env.example）：DATABASE\_URL、JWT\_SECRET\_KEY、CORS\_ORIGINS、VAPID\_PUBLIC\_KEY、VAPID\_PRIVATE\_KEY、VAPID\_SUBJECT、AI\_PROVIDER\_BASE\_URL、AI\_API\_KEY、AI\_MODEL、UPLOAD\_DIR。
+* **PWA 强依赖 HTTPS**：浏览器仅在 `https://` 或 `localhost` 环境下允许注册 Service Worker 与 Web Push 推送。生产环境建议使用 `docker-compose.yml` 搭配 **Caddy**（自动签发 Let's Encrypt 证书）或 **Nginx** 反向代理前端静态资源与 `/api/` 接口。  
+* **环境变量清单**（写入 `.env.example`）：`DATABASE_URL`、`JWT_SECRET_KEY`、`CORS_ORIGINS`、`VAPID_PUBLIC_KEY`、`VAPID_PRIVATE_KEY`、`VAPID_SUBJECT`、`AI_PROVIDER_BASE_URL`、`AI_API_KEY`、`AI_MODEL`、`UPLOAD_DIR`。
 
 ---
 
