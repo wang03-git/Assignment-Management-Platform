@@ -67,9 +67,16 @@ export function logUpdate(readme, count, date = new Date()) {
   const at = readme.indexOf('\n### ', start)
   if (start < 0 || at < 0) throw Error('Missing README changelog')
   const day = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kuala_Lumpur' }).format(date)
-  const entry = '\n### ' + day + ' · 在线需求文档同步\n\n- 已同步 Google Docs 需求正文' +
-    (count ? '，补充 ' + count + ' 张配图' : '') + '。可在仓库内直接阅读更新后的需求。\n'
-  return readme.slice(0, at) + entry + readme.slice(at)
+  const title = '\n### ' + day + ' · 在线需求文档同步\n\n'
+  const tail = readme.slice(at)
+  const old = tail.startsWith(title) && tail.slice(title.length).match(/^- 已同步 Google Docs 需求正文.*?。可在仓库内直接阅读更新后的需求。.*\n/)
+  const previous = old ? old[0] : ''
+  const runs = Number(previous.match(/累计 (\d+) 次/)?.[1] || (old ? 1 : 0)) + 1
+  const images = count + Number(previous.match(/补充 (\d+) 张/)?.[1] || 0)
+  const time = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kuala_Lumpur', timeStyle: 'medium' }).format(date)
+  const entry = title + '- 已同步 Google Docs 需求正文' +
+    (images ? '，补充 ' + images + ' 张配图' : '') + '。可在仓库内直接阅读更新后的需求。累计 ' + runs + ' 次，最近 ' + time + '（UTC+8）。\n'
+  return readme.slice(0, at) + entry + tail.slice(old ? title.length + previous.length : 0)
 }
 
 // Google sometimes drops every inline code span and escapes the same punctuation.

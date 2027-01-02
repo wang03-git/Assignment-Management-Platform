@@ -81,3 +81,13 @@ test('skip Google export formatting loss but keep substantive edits', () => {
   assert.equal(lostInlineFormatting(original, plain.replace('fff','000')), false)
   assert.equal(lostInlineFormatting(original, original.replaceAll('user_id','userID')), false)
 })
+
+test('merge consecutive sync runs only until local midnight', () => {
+  const d = new Date('2027-01-02T15:59:59Z')
+  const initial = '\n## 更新日志\n\n### 历史记录\n'
+  const merged = logUpdate(logUpdate(logUpdate(initial, 1, d), 0, d), 2, d)
+  assert.equal(merged.match(/在线需求文档同步/g).length, 1)
+  assert.match(merged, /补充 3 张配图.*累计 3 次，最近 23:59:59/)
+  assert.equal(logUpdate(merged, 0, new Date(+d + 1000)).match(/在线需求文档同步/g).length, 2)
+  assert.ok(merged.endsWith('\n### 历史记录\n'))
+})
