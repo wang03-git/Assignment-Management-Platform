@@ -111,9 +111,12 @@ def test_schedule(client):
         client.post("tasks/batch/complete", json={"ids": [key, "missing"]}).status_code
         == 404
     )
+    assert not client.get("tasks?start=2000-01-01").json()["data"]
     assert client.get("tasks/" + key).json()["data"]["status"] == "todo"
     assert client.post("tasks/batch/complete", json={"ids": [key]}).is_success
     assert client.get("tasks/" + key).json()["data"]["status"] == "done"
+    assert client.get("tasks?start=2000-01-01&end=2100-01-01").json()["data"]
+    assert not client.get("tasks?end=2000-01-01").json()["data"]
 
 
 def test_lead(client):
@@ -161,6 +164,11 @@ def test_modules(client):
     }.items():
         result = client.post(name, json={**base, **fields})
         assert result.status_code == 201, result.text
+        if name in ("learning", "health_logs", "finance", "projects"):
+            assert client.get(name + "?start=2026-12-31&end=2027-01-01").json()["data"]
+            assert not client.get(name + "?end=2026-12-31").json()["data"]
+            if name != "projects":
+                assert not client.get(name + "?start=2027-01-01").json()["data"]
         path = name + "/" + result.json()["data"]["id"]
         paths.append(path)
         assert (

@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { confirmAction } from "./components/ConfirmDialog";
 import {
   cacheable,
   remember,
@@ -179,7 +180,9 @@ export async function confirmSlot(
   if (!start_at || !end_at || String(start_at) >= String(end_at))
     throw Error("请填写完整时间段，结束时间须晚于开始时间");
   if (cloud && !navigator.onLine)
-    return confirm("离线时无法核对时间冲突，仍要加入待同步任务吗？");
+    return await confirmAction(
+      "离线时无法核对时间冲突，仍要加入待同步任务吗？",
+    );
   const { title } = (await api(
     "calendar/conflicts?exclude=" + encodeURIComponent(exclude),
     "POST",
@@ -188,7 +191,9 @@ export async function confirmSlot(
       repeat: fields.repeat,
     },
   )) as { title?: string };
-  return !title || confirm("与「" + title + "」时间重叠，继续保存吗？");
+  return (
+    !title || (await confirmAction("与「" + title + "」时间重叠，继续保存吗？"))
+  );
 }
 
 export function local(iso: string, zone: string) {

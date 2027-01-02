@@ -124,7 +124,7 @@ export function cents(value: string) {
   if (!amount) throw Error("金额必须大于零");
   return amount;
 }
-export function period(date: string, kind: string) {
+export function periodBounds(date: string, kind: string) {
   const d = new Date(date + "T00:00:00Z");
   const iso = () => d.toISOString().slice(0, 10);
   if (kind === "月复盘") d.setUTCDate(1);
@@ -134,5 +134,9 @@ export function period(date: string, kind: string) {
   if (kind === "月复盘") d.setUTCMonth(d.getUTCMonth() + 1);
   else d.setUTCDate(d.getUTCDate() + (kind === "周复盘" ? 7 : 1));
   const end = iso();
+  return { start, end };
+}
+export function period(date: string, kind: string) {
+  const { start, end } = periodBounds(date, kind);
   return (day: string) => day >= start && day < end;
 }

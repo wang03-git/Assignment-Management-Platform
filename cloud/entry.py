@@ -527,8 +527,25 @@ async def listing(
         if status and kind in ("tasks", "events"):
             query += " AND status=?"
             args.append(status)
-        if start or end or due:
+        if kind in ("learning", "health_logs", "finance", "projects"):
+            if start:
+                query += (
+                    " AND (end_date IS NULL OR end_date>=?)"
+                    if kind == "projects"
+                    else " AND entry_date>=?"
+                )
+                args.append(start.isoformat())
+            if end:
+                query += " AND entry_date<?"
+                args.append(end.isoformat())
+        if kind in ("events", "tasks") and (start or end or due):
             tz = zone((await profile(db, user))["timezone"])
+            if kind == "tasks" and start:
+                query += " AND completed_at>=?"
+                args.append(midnight(start, tz))
+            if kind == "tasks" and end:
+                query += " AND completed_at<?"
+                args.append(midnight(end, tz))
             if due and kind == "tasks":
                 query += " AND due_at>=? AND due_at<?"
                 args.extend([midnight(due, tz), midnight(due + timedelta(days=1), tz)])

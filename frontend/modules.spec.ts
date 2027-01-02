@@ -19,7 +19,7 @@ test("七个模块、标签与备份", async ({ page }) => {
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true }).first();
   const dialog = page.getByRole("dialog");
-  page.on("dialog", (d) => d.accept());
+
   page.on("pageerror", (e) => console.error(e.message));
   await page.goto(url);
   await button("还没有账号？注册").click();
@@ -73,6 +73,10 @@ test("七个模块、标签与备份", async ({ page }) => {
       await button("导出本月 CSV").click();
       const file = await (await csv).path();
       await page.getByLabel("导入 CSV").setInputFiles(file);
+      await page
+        .getByRole("dialog", { name: "操作确认" })
+        .getByRole("button", { name: "确定", exact: true })
+        .click();
       await expect(page.locator(".records article")).toHaveCount(2, {
         timeout: 10000,
       });
@@ -80,6 +84,10 @@ test("七个模块、标签与备份", async ({ page }) => {
         .locator(".records article")
         .filter({ hasNotText: "#工作" })
         .getByText("删除")
+        .click();
+      await page
+        .getByRole("dialog", { name: "操作确认" })
+        .getByRole("button", { name: "确定", exact: true })
         .click();
       await expect(page.locator(".records article")).toHaveCount(1);
     }

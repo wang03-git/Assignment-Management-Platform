@@ -1,3 +1,4 @@
+import { confirmAction } from "./components/ConfirmDialog";
 import { Updates } from "./Updates";
 import { Push, References, Files } from "./Extras";
 import { backup } from "./records";
@@ -31,20 +32,60 @@ export function Dialog({
   title,
   close,
   children,
+  protect = false,
 }: {
   title: string;
   close: () => void;
   children: ReactNode;
+  protect?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const original = useRef("");
+  function snapshot() {
+    return JSON.stringify(
+      Array.from(
+        ref.current!.querySelectorAll("form input, form select, form textarea"),
+        (el) => {
+          const field = el as HTMLInputElement;
+          return [field.name, field.value, field.checked];
+        },
+      ),
+    );
+  }
+  async function requestClose() {
+    if (
+      !protect ||
+      snapshot() === original.current ||
+      (await confirmAction("有未保存的更改，确定放弃并关闭？"))
+    )
+      close();
+  }
   useEffect(() => {
     ref.current?.showModal();
+    original.current = snapshot();
   }, []);
   return (
-    <dialog ref={ref} onCancel={close}>
+    <dialog
+      ref={ref}
+      onCancel={(e) => {
+        e.preventDefault();
+        void requestClose();
+      }}
+      onClick={(e) => {
+        if (e.target !== e.currentTarget) return;
+        const b = e.currentTarget.getBoundingClientRect();
+        if (
+          e.clientX < b.left ||
+          e.clientX > b.right ||
+          e.clientY < b.top ||
+          e.clientY > b.bottom
+        )
+          void requestClose();
+      }}
+    >
       <div className="bar">
         <h2>{title}</h2>
-        <button aria-label="关闭" onClick={close}>
+        <button aria-label="关闭" onClick={requestClose}>
           <X />
         </button>
       </div>
@@ -120,6 +161,7 @@ export function Editor({
   return (
     <Dialog
       title={(kind === "me" ? "" : r ? "编辑" : "新建") + names[kind]}
+      protect
       close={close}
     >
       <form
@@ -424,8 +466,8 @@ export function Editor({
             <button
               type="button"
               disabled={busy}
-              onClick={() => {
-                if (confirm("确认删除？")) save();
+              onClick={async () => {
+                if (await confirmAction("确认删除？")) save();
               }}
             >
               <Trash2 />

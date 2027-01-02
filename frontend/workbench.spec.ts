@@ -31,13 +31,16 @@ test("注册、任务完成、刷新、日程和月历", async ({ page }) => {
   await expect(page.locator(".selected i")).toHaveCount(2);
   await button("新建日程").click();
   await page.getByLabel("标题").fill("重叠排程");
-  const prompt = page.waitForEvent("dialog");
-  const save = button("保存").click();
-  const conflict = await prompt;
-  await conflict.dismiss();
-  await save;
-  expect(conflict.message()).toContain("部门例会");
+  await button("保存").click();
+  const confirm = page.getByRole("dialog", { name: "操作确认" });
+  await expect(confirm).toContainText("部门例会");
+  await confirm.getByText("取消").click();
+  await page.keyboard.press("Escape");
+  await expect(confirm).toContainText("未保存");
+  await confirm.getByText("取消").click();
+  await expect(page.getByLabel("标题")).toHaveValue("重叠排程");
   await button("关闭").click();
+  await confirm.getByRole("button", { name: "确定", exact: true }).click();
   await expect(page.locator(".timed")).toHaveCount(1);
   for (const width of [1360, 800, 390]) {
     await page.setViewportSize({ width, height: 880 });
@@ -69,4 +72,45 @@ test("注册、任务完成、刷新、日程和月历", async ({ page }) => {
   await page.getByLabel("密码").fill(password);
   await button("登录").click();
   await expect(page.locator(".timed")).toHaveCount(1);
+});
+
+test("快速录入异常可修正，预览不写入", async ({ page }) => {
+  await page.route("**/api/v1/ai/history", (route) =>
+    route.fulfill({ json: { data: [] } }),
+  );
+  let result = "无法解析";
+  await page.route("**/api/v1/ai/chat", (route) =>
+    route.fulfill({
+      contentType: "text/event-stream",
+      body: "data: " + JSON.stringify({ delta: result, done: true }) + "\n\n",
+    }),
+  );
+  const writes: string[] = [];
+  await page.route("**/api/v1/ai/actions/confirm", (route) => {
+    writes.push(route.request().url());
+    return route.abort();
+  });
+  await page.goto(process.env.TEST_URL!);
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).first().click();
+  await click("还没有账号？注册");
+  await page.getByLabel("邮箱").fill(crypto.randomUUID() + "@example.org");
+  await page.getByLabel("密码").fill(crypto.randomUUID());
+  await click("创建账号");
+  await page.locator("aside").getByTitle("AI 助手", { exact: true }).click();
+  await page.getByLabel("助手模式").selectOption("快速录入");
+  await page.getByLabel("指令").fill("写文档");
+  await click("发送");
+  await page.getByLabel("草稿标题").fill("校对文档");
+  await page.getByLabel("录入类型").selectOption("支出");
+  await page.getByLabel("金额（元）").fill("28");
+  await click("预览草稿");
+  await expect(page.locator(".assistant article")).toContainText("校对文档");
+  await expect(page.locator(".assistant article")).toContainText("28.00 元");
+  await click("取消");
+  result = '结果：{"type":"任务","title":"提交报告",}。';
+  await page.getByLabel("指令").fill("提交");
+  await click("发送");
+  await expect(page.locator(".assistant article")).toContainText("提交报告");
+  expect(writes).toEqual([]);
 });

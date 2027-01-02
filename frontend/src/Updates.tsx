@@ -1,3 +1,4 @@
+import { confirmAction } from "./components/ConfirmDialog";
 import { useEffect, useState } from "react";
 import releases from "../releases.json";
 
@@ -122,7 +123,9 @@ export function Updates() {
           disabled={message === "正在检查…"}
           onClick={async () => {
             if (ready) {
-              if (confirm("立即刷新会放弃当前未保存的输入，继续吗？"))
+              if (
+                await confirmAction("立即刷新会放弃当前未保存的输入，继续吗？")
+              )
                 location.reload();
               return;
             }

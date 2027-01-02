@@ -1,3 +1,4 @@
+import { confirmAction } from "./components/ConfirmDialog";
 import { api, cloud } from "./api";
 import type { Entry } from "./records";
 
@@ -26,10 +27,10 @@ export async function openDraft(
     local.fields &&
     (!fields ||
       (JSON.stringify(fields) !== JSON.stringify(local.fields) &&
-        confirm("本机和云端草稿不同。确定选本机，取消选云端。")))
+        (await confirmAction("本机和云端草稿不同。确定选本机，取消选云端。"))))
   )
     fields = local.fields;
-  const restore = fields && confirm("恢复未提交的资料草稿？");
+  const restore = fields && (await confirmAction("恢复未提交的资料草稿？"));
   let timer: number | undefined,
     pending = Promise.resolve();
   let flush = () => pending;

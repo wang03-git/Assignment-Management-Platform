@@ -1,3 +1,4 @@
+import { confirmAction, chooseTime } from "./components/ConfirmDialog";
 import { Files } from "./Extras";
 import { openDraft } from "./drafts";
 import { useState, useEffect, useRef } from "react";
@@ -532,7 +533,7 @@ export default function Modules({
                             description: r.备注 || "",
                           }));
                           if (
-                            confirm(
+                            await confirmAction(
                               "追加 " +
                                 batch.length +
                                 " 条记录？重复导入会重复记账。",
@@ -769,8 +770,8 @@ export default function Modules({
                         {name === "learning" && (
                           <button
                             disabled={busy}
-                            onClick={() => {
-                              const time = prompt(
+                            onClick={async () => {
+                              const time = await chooseTime(
                                 "将学习排入 " +
                                   r.entry_date +
                                   " 的时间轴，输入开始时间 HH:mm",
@@ -810,8 +811,8 @@ export default function Modules({
                         )}
                         <button
                           disabled={busy}
-                          onClick={() => {
-                            if (confirm("移入回收站？"))
+                          onClick={async () => {
+                            if (await confirmAction("移入回收站？"))
                               run(() => api(name + "/" + r.id, "DELETE"));
                           }}
                         >
@@ -828,6 +829,7 @@ export default function Modules({
       )}
       {edit && (
         <Dialog
+          protect={name !== "kb"}
           title={(edit.id ? "编辑" : "新建") + title}
           close={async () => {
             if (!busy) {

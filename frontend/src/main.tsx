@@ -1,3 +1,4 @@
+import { confirmAction } from "./components/ConfirmDialog";
 import { Updates, useUpdates } from "./Updates";
 import { Assistant } from "./Assistant";
 import { Avatar, unsubscribe } from "./Extras";
@@ -353,7 +354,9 @@ function Desk({
         status: item.status === "inbox" ? "todo" : item.status,
       };
       if (
-        confirm("将「" + item.title + "」排入 " + day + " 09:00–10:00？") &&
+        (await confirmAction(
+          "将「" + item.title + "」排入 " + day + " 09:00–10:00？",
+        )) &&
         (await confirmSlot(fields, item.id))
       )
         await perform("tasks/" + item.id, "PATCH", fields);

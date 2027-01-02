@@ -430,6 +430,22 @@ def listing(
             stmt = stmt.where(
                 c.due_at >= boundary(due), c.due_at < boundary(due + timedelta(days=1))
             )
+        if kind in ("tasks", "learning", "health_logs", "finance", "projects"):
+            column = c.completed_at if kind == "tasks" else c.entry_date
+            if start:
+                if kind == "projects":
+                    stmt = stmt.where(
+                        c.end_date.is_(None) | (c.end_date >= start.isoformat())
+                    )
+                else:
+                    stmt = stmt.where(
+                        column
+                        >= (boundary(start) if kind == "tasks" else start.isoformat())
+                    )
+            if end:
+                stmt = stmt.where(
+                    column < (boundary(end) if kind == "tasks" else end.isoformat())
+                )
         if kind == "events":
             if start:
                 stmt = stmt.where(c.end_at > boundary(start))

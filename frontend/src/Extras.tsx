@@ -1,3 +1,4 @@
+import { confirmAction } from "./components/ConfirmDialog";
 import { useState, useEffect } from "react";
 import { api, cloud, Row } from "./api";
 import { all } from "./records";
@@ -94,8 +95,8 @@ export function Files({ path }: { path: string }) {
           <button
             type="button"
             disabled={busy}
-            onClick={() => {
-              if (confirm("永久删除附件 " + f.name + "？"))
+            onClick={async () => {
+              if (await confirmAction("永久删除附件 " + f.name + "？"))
                 run(async () => {
                   await api(base + "/" + f.key, "DELETE");
                   view("");

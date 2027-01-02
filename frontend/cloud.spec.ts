@@ -12,7 +12,7 @@ test("离线重放、附件和 AI 确认", async ({ page, context }) => {
   page.on("response", (r) => {
     if (r.status() >= 400) console.log(r.status(), new URL(r.url()).pathname);
   });
-  page.on("dialog", (d) => d.accept());
+
   await page.goto(process.env.TEST_URL!);
   await btn("还没有账号？注册").click();
   await page.getByLabel("邮箱").fill(process.env.TEST_EMAIL!);
@@ -90,6 +90,7 @@ test("离线重放、附件和 AI 确认", async ({ page, context }) => {
       .forEach((k) => localStorage.removeItem(k)),
   );
   await btn("新建记录").click();
+  await btn("确定").click();
   await expect(dialog.getByLabel("标题")).toHaveValue("测试读书会");
   await expect(dialog.getByLabel("文件夹路径")).toHaveValue("课程/文学");
   await expect(dialog.getByLabel("Markdown")).toHaveValue(longNote);
@@ -108,6 +109,10 @@ test("离线重放、附件和 AI 确认", async ({ page, context }) => {
     await readFile("public/icon-192.png"),
   );
   await btn("删除附件").click();
+  await page
+    .getByRole("dialog", { name: "操作确认" })
+    .getByRole("button", { name: "确定", exact: true })
+    .click();
   await expect(btn("删除附件")).toHaveCount(0);
   await btn("关闭").click();
   console.log("files OK");
@@ -125,6 +130,10 @@ test("离线重放、附件和 AI 确认", async ({ page, context }) => {
       (await readFile("public/icon-192.png")).toString("base64"),
   );
   await btn("删除附件").click();
+  await page
+    .getByRole("dialog", { name: "操作确认" })
+    .getByRole("button", { name: "确定", exact: true })
+    .click();
   await expect(btn("删除附件")).toHaveCount(0);
   await btn("关闭").click();
   console.log("avatar and backup OK");

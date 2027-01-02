@@ -2,7 +2,7 @@
 
 面向个人与小家庭的「工作·学习·生活·成长」一体化效率工作台。Web + PWA 先行，已部署至 **Cloudflare Pages + Workers + D1**，后续平滑封装部署至 **iOS 原生 App**。
 
-**[V1.1 需求文档（仓库镜像）](docs/requirements.md)** · **[Google Docs 在线 PRD](https://docs.google.com/document/d/1rAi0tuPhLzBU8Yd8OElfFYb6RcL_dOOdAbljJ2TJD0Q/edit)** · [技术选型](#技术选型与架构) · [文档同步](#需求文档与实时同步) · [开发阶段](#开发阶段规划) · [更新日志](#更新日志)
+**[V1.3 需求文档（仓库镜像）](docs/requirements.md)** · **[Google Docs 在线 PRD](https://docs.google.com/document/d/1rAi0tuPhLzBU8Yd8OElfFYb6RcL_dOOdAbljJ2TJD0Q/edit)** · [技术选型](#技术选型与架构) · [文档同步](#需求文档与实时同步) · [开发阶段](#开发阶段规划) · [更新日志](#更新日志)
 
 ## [打开云端工作台](https://assignment-management-platform.pages.dev/)
 
@@ -80,9 +80,9 @@ docker compose ps
 
 ### 云端 AI 助手
 
-- 问答保存历史，上下文带最近四轮，可清空。快速录入可输入「明天下午三点开会一小时，提前 15 分钟提醒」，核对日期、时间或金额后确认创建。模型不能自行写入任务、日程或账目。
-- 资料问答在当前账号全部未删除资料中检索标题和正文。D1 按 650 字分段，相邻段重叠 100 字，按最多 24 个关键词或中文双字组合筛出 8 段，向量重排后返回最多 3 段来源。资料量增大时查询成本随之增加。向量服务不可用时使用关键词排序。PDF 和图片内容不参与检索。
-- 工作周报与日、周、月复盘可选日期，读取已完成任务、项目当前已完成里程碑、学习分钟及运动次数。财务和健康明细默认不发送。输入内容和选定资料会交给所选模型。草稿可编辑、下载 Markdown 或确认存入复盘。模型中断时会显示模板提示，请核实后保存。
+- 问答保存历史，上下文带最近四轮，可清空。快速录入可输入「明天下午三点开会一小时，提前 15 分钟提醒」，核对日期、时间或金额后确认创建。解析失败时可在表单修正类型、标题、日期、金额或时间，预览后再确认。模型不能自行写入任务、日程或账目。
+- 资料问答在当前账号全部未删除资料中检索标题和正文。D1 按 650 字分段，相邻段重叠 100 字，写入、编辑、删除和恢复时由数据库触发器同步维护全文索引。按最多 24 个词或中文三字组合检索，最多比较 64 个候选段，选 8 段向量重排后返回最多 3 段。仅一两个字时只查最近索引的 64 段。热门查询在同一服务实例缓存候选编号 15 秒，期间新增资料可能稍后出现，命中后仍核对账号与有效记录。向量服务不可用时使用关键词排序。PDF 和图片内容不参与检索。
+- 工作周报与日、周、月复盘可选日期，按账号时区的周期起点（含）和下一周期起点（不含）读取已完成任务、与周期重叠的项目当前已完成里程碑、学习分钟及运动次数。财务和健康明细默认不发送。输入内容和选定资料会交给所选模型。草稿可编辑、下载 Markdown 或确认存入复盘。模型中断时会显示模板提示，请核实后保存。
 
 ### 验证与部署边界
 
@@ -108,7 +108,7 @@ uv run uvicorn main:app --port 8012
 
 ### 更新 Cloudflare 部署
 
-旧版 D1 升级前先导出备份。对尚未包含七张扩展表的 Phase 1 数据库执行一次 `wrangler d1 execute assignment-management-platform --remote --file cloud/modules.sql`。现有生产库已经执行，无需重复。新安装的 Alembic 数据库直接升级到 head 即可。旧版 D1 缺少健康扩展字段时执行一次 `cloud/health.sql`。新建云端数据库另需执行一次 `services/schema.sql`。新旧云端库都需执行 `services/drafts.sql` 添加资料草稿表，上述 D1 操作都使用同一条 Wrangler 命令替换文件名。现有生产库已完成这些操作。
+旧版 D1 升级前先导出备份。V1.3.1 首次发布前，在已有 kb 表的数据库执行 `wrangler d1 execute assignment-management-platform --remote --file services/chunks.sql` 建立检索索引并回填，现有生产库已执行。对尚未包含七张扩展表的 Phase 1 数据库执行一次 `wrangler d1 execute assignment-management-platform --remote --file cloud/modules.sql`。现有生产库已经执行，无需重复。新安装的 Alembic 数据库直接升级到 head 即可。旧版 D1 缺少健康扩展字段时执行一次 `cloud/health.sql`。新建云端数据库另需执行一次 `services/schema.sql`。新旧云端库都需执行 `services/drafts.sql` 添加资料草稿表，上述 D1 操作都使用同一条 Wrangler 命令替换文件名。现有生产库已完成这些操作。
 
 1. 安装 Node.js 24、npm、uv 和 Wrangler。使用 `uv tool install workers-py --python 3.12` 安装 pywrangler。执行 `wrangler login`，确认有 Workers 脚本、Pages 和 D1 的写入权限。
 2. 在仓库根目录确认 `wrangler.jsonc` 中的 Worker 和 D1 绑定指向目标环境。重新部署现有服务使用 `./cloud/deploy.sh`。该命令构建云端前端、准备共享 Python 逻辑与农历表，先发布 Python Worker 与 `services/` 中的内部服务，再将前端和 API 转发函数发布到 Pages 的 main 分支。检查 `pages/wrangler.jsonc` 中的 API 服务绑定是否指向该 Worker。仅验证 Worker 构建并跳过 Pages 发布可追加 `--dry-run`。普通的 `npm run build` 面向本地后端，不能直接替代云端构建。
@@ -184,6 +184,12 @@ Assignment-Management-Platform/
 ## 更新日志
 
 每次完成改动时，同步更新使用说明和本节。最新记录排在最前。
+
+### 2027-01-02 · V1.3.1 编辑保护、报告查询与资料检索
+
+- 删除、导入、冲突处理与更新改用站内确认，学习排程可选择时间。编辑器关闭时检查未保存字段，资料编辑保留自动草稿流程。
+- 本地和云端按周期查询报告数据，快速录入可修正异常输出。资料改用同步维护的 D1 分段索引，避免后台排队期间漏检。生产库已执行增量建表，未改动资料原文。
+- 本地 D1 模拟环境用 200 篇合成资料对比同一问题，旧查询读取 10,838 行，索引查询 2,810 行，缓存命中 4 行。实际消耗取决于内容和查询。
 
 ### 2027-01-02 · 合并连续的需求同步日志
 

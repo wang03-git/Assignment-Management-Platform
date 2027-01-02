@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createECDH, randomBytes } from "node:crypto";
@@ -164,6 +165,9 @@ test("knowledge retrieval spans old documents, long text and chunk boundaries", 
   const insert = db.prepare("INSERT INTO kb VALUES(NULL,?, '记录', ?, ?, ?)");
   const body = "甲".repeat(5048) + "榕树厅读书会";
   insert.run("user", body, 0, null);
+  const schema = readFileSync(new URL("./chunks.sql", import.meta.url), "utf8");
+  db.exec(schema);
+  db.exec(schema);
   for (let i = 1; i < 45; i++) insert.run("user", "其他", i, null);
   insert.run("other", body, 50, null);
   insert.run("user", body, 51, "deleted");
@@ -175,10 +179,24 @@ test("knowledge retrieval spans old documents, long text and chunk boundaries", 
     }),
   };
   const hits = await retrieve({ DB }, "user", "榕树厅读书会在哪？");
-  assert.equal(hits[0].id, 1);
+  assert.equal(hits[0].id, "1");
   assert.ok(hits[0].body.includes("榕树厅读书会"));
   assert.ok(hits.every((r) => r.id <= 45));
   assert.deepEqual(await retrieve({ DB }, "empty", "读书会"), []);
+  assert.equal(hits.length, 1);
+  assert.equal(
+    (await retrieve({ DB }, "user", "榕树厅读书会在哪？"))[0].id,
+    "1",
+  );
+  db.exec("UPDATE kb SET description='蓝色天空' WHERE id=1");
+  assert.deepEqual(await retrieve({ DB }, "user", "榕树厅读书会在哪？"), []);
+  assert.equal((await retrieve({ DB }, "user", "蓝色"))[0].id, "1");
+  db.exec("UPDATE kb SET deleted_at='today' WHERE id=1");
+  assert.deepEqual(await retrieve({ DB }, "user", "蓝色"), []);
+  db.exec("UPDATE kb SET deleted_at=NULL WHERE id=1");
+  assert.equal((await retrieve({ DB }, "user", "蓝色天空"))[0].id, "1");
+  db.exec("DELETE FROM kb WHERE id=1");
+  assert.deepEqual(await retrieve({ DB }, "user", "蓝色天空"), []);
   db.close();
 });
 

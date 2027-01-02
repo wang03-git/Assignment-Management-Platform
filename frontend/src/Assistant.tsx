@@ -1,15 +1,15 @@
+import { confirmAction } from "./components/ConfirmDialog";
 import { useState, useEffect } from "react";
 import { confirmSlot, api, Data, instant, local } from "./api";
-import { all, cents, download, period } from "./records";
+import { all, cents, download, periodBounds } from "./records";
 type Action = {
   kind: string;
   fields: Record<string, unknown>;
   summary: string;
 };
 export function proposal(answer: string, d: Data): Action {
-  const obj = JSON.parse(
-    answer.slice(answer.indexOf("{"), answer.lastIndexOf("}") + 1),
-  );
+  const raw = answer.match(/\{(?:[^{}"\\]|"(?:\\.|[^"\\])*")*\}/u)?.[0] ?? "";
+  const obj = JSON.parse(raw.replace(/,\s*}$/, "}"));
   const {
     type,
     title,
@@ -81,13 +81,15 @@ async function report(
   sensitive: boolean,
   cycle: string,
 ) {
-  const within = period(date, cycle);
+  const { start, end } = periodBounds(date, cycle);
+  const query = "&start=" + start + "&end=" + end;
+  const within = (day: string) => day >= start && day < end;
   const [tasks, projects, study, health, finance] = await Promise.all([
-    all("tasks"),
-    all("projects"),
-    all("learning"),
-    all("health_logs"),
-    sensitive ? all("finance") : [],
+    all("tasks", query),
+    all("projects", query),
+    all("learning", query),
+    all("health_logs", query),
+    sensitive ? all("finance", query) : [],
   ]);
   const exercise = health.filter(
     (r) => within(r.entry_date) && r.kind === "运动",
@@ -129,6 +131,7 @@ export function Assistant({ d, done }: { d: Data; done: () => void }) {
     [answer, write] = useState(""),
     [error, warn] = useState(""),
     [busy, wait] = useState(false),
+    [entryType, changeType] = useState("任务"),
     [action, offer] = useState<Action>(),
     [sources, cite] = useState<{ title: string; id: string }[]>([]),
     [history, list] = useState<Turn[]>([]),
@@ -200,7 +203,16 @@ export function Assistant({ d, done }: { d: Data; done: () => void }) {
               missing.map((t) => "- " + t).join("\n"),
           );
       }
-      if (mode === "快速录入") offer(proposal(text, d));
+      if (mode === "快速录入") {
+        try {
+          offer(proposal(text, d));
+        } catch {
+          warn("未能解析，请修正草稿后预览。确认前不会写入。");
+          changeType("任务");
+          write(q);
+          return;
+        }
+      }
       if (mode === "问答") {
         list([...history, { question: q, answer: text }]);
         write("");
@@ -289,8 +301,8 @@ export function Assistant({ d, done }: { d: Data; done: () => void }) {
             ))}
           </div>
           <button
-            onClick={() => {
-              if (confirm("删除全部对话历史？"))
+            onClick={async () => {
+              if (await confirmAction("删除全部对话历史？"))
                 api("ai/history", "DELETE")
                   .then(() => list([]))
                   .catch((e) => warn(e.message));
@@ -341,7 +353,7 @@ export function Assistant({ d, done }: { d: Data; done: () => void }) {
       )}
       <small>
         {mode === "资料问答"
-          ? "将检索最近 40 篇资料并发送相关片段。"
+          ? "检索本账号未删除资料的标题和正文，最多发送 3 个相关片段，不含附件。仅用一两个字检索时限最近索引的 64 段。"
           : draft
             ? "发送完成任务、里程碑、学习时长与运动次数。"
             : mode === "问答"
@@ -366,7 +378,87 @@ export function Assistant({ d, done }: { d: Data; done: () => void }) {
       {error && <p role="alert">{error}</p>}
       {answer &&
         !action &&
-        (draft ? (
+        (mode === "快速录入" && !busy ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const fields = Object.fromEntries(new FormData(e.currentTarget));
+              try {
+                offer(
+                  proposal(
+                    JSON.stringify({
+                      ...fields,
+                      minutes: Number(fields.minutes || 60),
+                    }),
+                    d,
+                  ),
+                );
+                warn("");
+              } catch (error) {
+                warn((error as Error).message);
+              }
+            }}
+          >
+            <label>
+              录入类型
+              <select
+                name="type"
+                value={entryType}
+                onChange={(e) => changeType(e.target.value)}
+              >
+                {["任务", "日程", "收入", "支出"].map((t) => (
+                  <option key={t}>{t}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              草稿标题
+              <input name="title" required defaultValue={answer} />
+            </label>
+            <label>
+              日期
+              <input type="date" name="date" required defaultValue={d.today} />
+            </label>
+            {entryType === "收入" || entryType === "支出" ? (
+              <>
+                <label>
+                  金额（元）
+                  <input name="amount" inputMode="decimal" required />
+                </label>
+                <label>
+                  账目分类
+                  <input name="group" defaultValue="其他" />
+                </label>
+              </>
+            ) : (
+              <>
+                <label>
+                  时间
+                  <input
+                    type="time"
+                    name="time"
+                    required
+                    defaultValue="18:00"
+                  />
+                </label>
+                {entryType === "日程" && (
+                  <label>
+                    时长（分钟）
+                    <input
+                      name="minutes"
+                      type="number"
+                      min="1"
+                      max="1440"
+                      defaultValue="60"
+                      required
+                    />
+                  </label>
+                )}
+              </>
+            )}
+            <button>预览草稿</button>
+          </form>
+        ) : draft ? (
           <textarea
             aria-label="报告草稿"
             rows={9}

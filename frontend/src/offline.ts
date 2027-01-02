@@ -1,3 +1,4 @@
+import { confirmAction } from "./components/ConfirmDialog";
 import { get, set, update, keys, delMany } from "idb-keyval";
 import type { Data, Row } from "./api";
 type Job = {
@@ -141,7 +142,7 @@ export async function replay(
       } catch (e) {
         if ((e as Error).message !== "云端任务已有更新，请确认状态") throw e;
         if (
-          confirm(
+          await confirmAction(
             "此任务已在云端更新。确定采用离线勾选状态？取消则保留云端状态。",
           )
         )
