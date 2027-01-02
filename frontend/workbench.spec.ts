@@ -22,6 +22,14 @@ test("注册、任务完成、刷新、日程和月历", async ({ page }) => {
   await expect(page.locator(".progress-ring")).toContainText("100%");
   await page.reload();
   await expect(page.locator(".done")).toContainText("完成项目方案");
+  await page.keyboard.press("Control+k");
+  await page.getByLabel("搜索标题").fill("完成项目");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: /完成项目方案/ })
+    .click();
+  await expect(page.getByLabel("标题")).toHaveValue("完成项目方案");
+  await button("关闭").click();
   await button("新建日程").click();
   await page.getByLabel("标题").fill("部门例会");
   await page.getByLabel("提前提醒").selectOption("10");
@@ -97,10 +105,9 @@ test("快速录入异常可修正，预览不写入", async ({ page }) => {
   await page.getByLabel("邮箱").fill(crypto.randomUUID() + "@example.org");
   await page.getByLabel("密码").fill(crypto.randomUUID());
   await click("创建账号");
-  await page.locator("aside").getByTitle("AI 助手", { exact: true }).click();
-  await page.getByLabel("助手模式").selectOption("快速录入");
-  await page.getByLabel("指令").fill("写文档");
-  await click("发送");
+  await page.getByLabel("快速录入").fill("写文档");
+  await click("发送给 AI");
+  await expect(page.getByLabel("助手模式")).toHaveValue("快速录入");
   await page.getByLabel("草稿标题").fill("校对文档");
   await page.getByLabel("录入类型").selectOption("支出");
   await page.getByLabel("金额（元）").fill("28");

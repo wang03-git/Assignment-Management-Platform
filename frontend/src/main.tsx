@@ -1,3 +1,4 @@
+import { GlobalSearch, type Hit } from "./components/Search";
 import { confirmAction } from "./components/ConfirmDialog";
 import { Updates, useUpdates } from "./Updates";
 import { Assistant } from "./Assistant";
@@ -12,6 +13,7 @@ import {
 } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  Search,
   Home,
   SquareCheckBig,
   CalendarDays,
@@ -90,6 +92,12 @@ const icons = [
   LibraryBig,
   ChartColumn,
   Sparkles,
+];
+const groups = [
+  { title: "工作枢纽", pages: [0, 1, 2, 3] },
+  { title: "知识与记录", pages: [8, 4, 5, 6] },
+  { title: "洞察与成长", pages: [9, 7] },
+  { title: "智能与系统", pages: [10] },
 ];
 const shortcuts = [
   "新建任务",
@@ -276,6 +284,8 @@ function Desk({
     [tab, choose] = useState(""),
     [panel, pop] = useState(""),
     [error, warn] = useState("");
+  const [target, setTarget] = useState<string>();
+  const [capture, setCapture] = useState("");
   const [kind, list] = useState<Kind>("tasks"),
     [q, search] = useState(""),
     [category, filter] = useState(""),
@@ -436,7 +446,25 @@ function Desk({
     show(false);
     pop("");
   }
+  async function selectHit(hit: Hit) {
+    const kind = hit.source;
+    if (kind === "tasks" || kind === "events") {
+      try {
+        const row = (await api(kind + "/" + hit.id)) as Row;
+        pop("");
+        open({ kind, row });
+      } catch (e) {
+        pop("");
+        warn((e as Error).message);
+      }
+    } else {
+      pop("");
+      navigate(kind === "projects" ? 3 : 8);
+      setTarget(hit.id);
+    }
+  }
   function navigate(i: number, source?: Row) {
+    setTarget(undefined);
     show(false);
     if (i === 1) browse("tasks");
     else if (i === 10) pop("AI 助手");
@@ -447,6 +475,14 @@ function Desk({
   }
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        if (!document.querySelector("dialog[open]")) {
+          show(false);
+          pop("全局搜索");
+        }
+        return;
+      }
       if (
         !edit &&
         !panel &&
@@ -757,18 +793,42 @@ function Desk({
             个人管理工作台<small>工作 · 学习 · 生活 · 成长</small>
           </div>
         </div>
-        {icons.map((Icon, i) => (
-          <button
-            key={i}
-            title={nav[i]}
-            className={
-              (page === 1 && kind !== "tasks" ? -1 : page) === i ? "active" : ""
-            }
-            onClick={() => navigate(i)}
-          >
-            <Icon />
-            <span>{nav[i]}</span>
-          </button>
+        {groups.map((group) => (
+          <div key={group.title}>
+            <small className="navgroup">
+              <span>{group.title}</span>
+            </small>
+            {group.pages.map((i) => {
+              const Icon = icons[i];
+              return (
+                <button
+                  key={i}
+                  title={nav[i]}
+                  className={
+                    (page === 1 && kind !== "tasks" ? -1 : page) === i
+                      ? "active"
+                      : ""
+                  }
+                  onClick={() => navigate(i)}
+                >
+                  <Icon />
+                  <span>{nav[i]}</span>
+                </button>
+              );
+            })}
+            {group.title === "智能与系统" && (
+              <button
+                title="个人设置"
+                onClick={() => {
+                  show(false);
+                  open({ kind: "me" });
+                }}
+              >
+                <Settings />
+                <span>个人设置</span>
+              </button>
+            )}
+          </div>
         ))}
         <hr />
         <button title="管理标签" onClick={() => browse("tags")}>
@@ -817,6 +877,13 @@ function Desk({
             <small>农历 {s.lunar}</small>
           </button>
           <button
+            aria-label="全局搜索"
+            title="全局搜索 (⌘K / Ctrl+K)"
+            onClick={() => pop("全局搜索")}
+          >
+            <Search />
+          </button>
+          <button
             aria-label="通知"
             className="bell"
             onClick={() => browse("reminders")}
@@ -840,6 +907,26 @@ function Desk({
         )}
         {page === 0 && (
           <>
+            <form
+              className="capture"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (capture.trim()) pop("快速录入");
+              }}
+            >
+              <input
+                aria-label="快速录入"
+                required
+                maxLength={3000}
+                value={capture}
+                onChange={(e) => setCapture(e.target.value)}
+                placeholder="下午 3 点开需求会，或记一笔午餐 28 元"
+              />
+              <button className="primary">
+                <Sparkles />
+                发送给 AI
+              </button>
+            </form>
             <div className="metrics">
               {[CalendarCheck, CircleCheckBig, Clock3, CalendarPlus].map(
                 (Icon, i) => (
@@ -1236,6 +1323,8 @@ function Desk({
           <Suspense fallback={<p role="status">正在打开…</p>}>
             <Modules
               key={page === 11 ? tag : entry?.id || page}
+              target={target}
+              consumed={() => setTarget(undefined)}
               entry={page === 11 ? undefined : entry}
               action={
                 entry && Object.hasOwn(categoryViews, entry.name)
@@ -1310,10 +1399,14 @@ function Desk({
                   .join("\n\n")
               }
             />
-          ) : panel === "AI 助手" ? (
+          ) : panel === "全局搜索" ? (
+            <GlobalSearch select={selectHit} />
+          ) : panel === "AI 助手" || panel === "快速录入" ? (
             <Assistant
+              initial={panel === "快速录入" ? capture.trim() : ""}
               d={d}
               done={() => {
+                if (panel === "快速录入") setCapture("");
                 pop("");
                 refresh();
               }}

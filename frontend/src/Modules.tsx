@@ -152,6 +152,8 @@ export default function Modules({
   entry,
   action,
   showTasks,
+  target,
+  consumed,
   page,
   nav,
   d,
@@ -161,6 +163,8 @@ export default function Modules({
   entry?: Row;
   action?: string;
   showTasks: () => void;
+  target?: string;
+  consumed: () => void;
   page: number;
   nav: string[];
   d: Data;
@@ -290,6 +294,13 @@ export default function Modules({
     );
     write(r.description || "");
   }
+  useEffect(() => {
+    if (!target || !data[name] || busy) return;
+    const record = data[name].find((r) => r.id === target);
+    consumed();
+    if (record) void start(record);
+    else warn("记录已不可用，请重新搜索");
+  }, [target, data, name, busy]);
   async function run(action: () => Promise<unknown>) {
     if (busy) return;
     wait(true);

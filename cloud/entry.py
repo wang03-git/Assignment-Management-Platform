@@ -29,6 +29,7 @@ from domain import (
     format_calendar,
     modules,
     occurrences,
+    search_query,
     utc,
     validate_fields,
 )
@@ -492,6 +493,13 @@ async def lookup(db, user, kind, key, trash=False):
     if not items:
         raise HTTPException(404, "记录不存在")
     return items[0]
+
+
+@app.get(api + "/search")
+async def search(q: str = Query(min_length=1, max_length=80, pattern=r"\S"), ctx=auth):
+    db, user = ctx
+    statement, params = search_query(user, q)
+    return ok(await rows(db, statement, *params))
 
 
 @app.get(api + "/{kind}")

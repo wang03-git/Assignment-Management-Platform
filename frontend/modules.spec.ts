@@ -64,6 +64,13 @@ test("七个模块、标签与备份", async ({ page }) => {
     await expect(page.locator(".records").last()).toContainText("验证" + name, {
       timeout: 10000,
     });
+    if (name === "资料知识库" || name === "项目管理") {
+      await button("全局搜索").click();
+      await page.getByLabel("搜索标题").fill("验证" + name);
+      await dialog.getByText("验证" + name).click();
+      await expect(dialog.getByLabel("标题")).toHaveValue("验证" + name);
+      await button("关闭").click();
+    }
     if (name === "生活记录") {
       await page.getByLabel("牛奶").click();
       await expect(page.getByLabel("牛奶")).toBeChecked();

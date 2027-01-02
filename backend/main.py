@@ -21,7 +21,7 @@ from sqlalchemy.exc import IntegrityError
 from starlette.exceptions import HTTPException as HTTPError
 
 from db import engine, sessions, tables, users
-from domain import Event, Kind, conflict_query, modules, occurrences, utc
+from domain import Event, Kind, conflict_query, modules, occurrences, search_query, utc
 from records import query, rows, summary, validate
 from schedule import export_calendar
 
@@ -389,6 +389,16 @@ def complete(body: Batch, user=authenticated):
             )
         )
         return ok(True)
+
+
+@app.get(api + "/search")
+def search(
+    q: str = Query(min_length=1, max_length=80, pattern=r"\S"), user=authenticated
+):
+    with engine.connect() as db:
+        return ok(
+            [dict(r) for r in db.exec_driver_sql(*search_query(user, q)).mappings()]
+        )
 
 
 @app.get(api + "/{kind}")

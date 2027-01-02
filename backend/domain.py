@@ -356,3 +356,13 @@ def format_calendar(items):
             item.add("location", row["location"])
         cal.add_component(item)
     return cal.to_ical()
+
+
+def search_query(user: str, q: str):
+    kinds = ("tasks", "events", "projects", "kb")
+    return " UNION ALL ".join(
+        f"""SELECT * FROM (SELECT '{kind}' AS source,id,title FROM {kind}
+            WHERE user_id=? AND deleted_at IS NULL AND instr(lower(title),lower(?))>0
+            ORDER BY created_at DESC LIMIT 5)"""
+        for kind in kinds
+    ), (user, q.strip()) * len(kinds)

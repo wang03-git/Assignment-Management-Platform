@@ -8,6 +8,7 @@ from db import metadata
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
+    main.limiter.reset()
     engine = create_engine(f"sqlite:///{tmp_path}/test.db")
     metadata.create_all(engine)
     monkeypatch.setattr(main, "engine", engine)
@@ -241,3 +242,19 @@ def test_conflicts(client):
     client.patch("tasks/" + task["id"], json={"status": "todo"})
     register(client, "another")
     assert not check(a, b)
+
+
+def test_global_search(client):
+    register(client)
+    assert client.get("search?q=%20").status_code == 422
+    for i in range(7):
+        client.post("tasks", json={"title": f"Plan%{i}"})
+    body = {"title": "plan%项目", "kind": "进行中", "entry_date": "2027-01-01"}
+    assert client.post("projects", json=body).is_success
+    result = client.post("kb", json={**body, "kind": "文档"}).json()["data"]
+    client.delete("kb/" + result["id"])
+    hits = client.get("search", params={"q": "plan%"}).json()["data"]
+    assert len(hits) == 6
+    assert {r["source"] for r in hits} == {"tasks", "projects"}
+    register(client, "bob")
+    assert not client.get("search?q=plan").json()["data"]

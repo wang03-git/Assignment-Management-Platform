@@ -26,9 +26,11 @@ function refreshWhenSafe() {
   )
     return;
   if (
-    [...document.querySelectorAll<HTMLInputElement>(".login input")].some(
-      (input) => input.value,
-    )
+    [
+      ...document.querySelectorAll<HTMLInputElement>(
+        ".login input, .capture input",
+      ),
+    ].some((input) => input.value)
   )
     return;
   location.reload();

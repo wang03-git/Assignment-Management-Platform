@@ -977,3 +977,20 @@ footer {
   list-style: disc;
   margin: 6px 0 14px;
 }
+.navgroup {
+  margin: 15px 0 4px;
+  padding-inline: 16px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+.capture {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: stretch;
+}
+.capture input {
+  min-width: 0;
+  background: var(--bg-surface);
+}

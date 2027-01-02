@@ -125,9 +125,17 @@ async function report(
   };
 }
 type Turn = { question: string; answer: string };
-export function Assistant({ d, done }: { d: Data; done: () => void }) {
-  const [mode, select] = useState("问答"),
-    [question, ask] = useState(""),
+export function Assistant({
+  d,
+  done,
+  initial = "",
+}: {
+  d: Data;
+  done: () => void;
+  initial?: string;
+}) {
+  const [mode, select] = useState(initial ? "快速录入" : "问答"),
+    [question, ask] = useState(initial),
     [answer, write] = useState(""),
     [error, warn] = useState(""),
     [busy, wait] = useState(false),
@@ -142,6 +150,10 @@ export function Assistant({ d, done }: { d: Data; done: () => void }) {
     [ready, setReady] = useState(false);
   const draft = mode === "工作周报" || mode === "复盘";
   useEffect(() => {
+    if (initial) {
+      void send();
+      return;
+    }
     api("ai/history")
       .then((r) => list(r as Turn[]))
       .catch((e) => warn(e.message));
