@@ -90,8 +90,8 @@ test("分类卡片打开专用表单，保存后可重新编辑", async ({ page 
   await expect(page.locator(".list h2")).toHaveText("任务管理");
   await expect(
     page
-      .locator(".list select")
-      .filter({ hasText: "工作规划" })
+      .locator(".list")
+      .getByRole("combobox", { name: "分类", exact: true })
       .locator("option:checked"),
   ).toHaveText("工作规划");
   await button("分类").click();
