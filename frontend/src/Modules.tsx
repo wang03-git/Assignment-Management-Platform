@@ -1,3 +1,4 @@
+import { QuickCapture, captureModes } from "./components/QuickCapture";
 import { confirmAction, chooseTime } from "./components/ConfirmDialog";
 import { Files } from "./Extras";
 import { openDraft } from "./drafts";
@@ -152,6 +153,7 @@ export default function Modules({
   entry,
   action,
   showTasks,
+  onNote,
   target,
   consumed,
   page,
@@ -163,6 +165,7 @@ export default function Modules({
   entry?: Row;
   action?: string;
   showTasks: () => void;
+  onNote: () => void;
   target?: string;
   consumed: () => void;
   page: number;
@@ -185,6 +188,8 @@ export default function Modules({
     [error, warn] = useState(""),
     [version, reload] = useState(0),
     [busy, wait] = useState(false);
+  const [starred, stars] = useState(false),
+    [upload, setUpload] = useState("");
   const [trash, bin] = useState(false),
     [q, search] = useState(""),
     [month, setMonth] = useState(d.today.slice(0, 7)),
@@ -218,7 +223,6 @@ export default function Modules({
               : []),
         ];
     setData({});
-    warn("");
     Promise.all(
       keys.map(async (k) => [
         k,
@@ -258,6 +262,7 @@ export default function Modules({
   const visible = rows.filter(
     (r) =>
       matches(r) &&
+      (!starred || r.is_starred) &&
       (!folder ||
         r.group_name === folder ||
         r.group_name.startsWith(folder + "/")) &&
@@ -267,8 +272,9 @@ export default function Modules({
   const refs = Object.entries(data)
     .filter(([k]) => k !== name)
     .flatMap(([k, list]) => list.map((r) => ({ ...r, sourceName: k })));
-  async function start(r: Partial<Entry> = {}) {
+  async function start(r: Partial<Entry> = {}, mode = "") {
     if (busy) return;
+    setUpload(mode);
     warn("");
     if (name === "kb") {
       wait(true);
@@ -294,11 +300,23 @@ export default function Modules({
     );
     write(r.description || "");
   }
+  function collect(mode: string) {
+    if (mode === "灵感笔记") {
+      if (name === "life") void start({ kind: "日记", group_name: "灵感笔记" });
+      else onNote();
+    } else if (mode === "网页收藏") void start({ kind: "书签" });
+    else void start({ kind: "文档" }, mode);
+  }
   useEffect(() => {
     if (!target || !data[name] || busy) return;
+    if (trash) {
+      bin(false);
+      return;
+    }
     const record = data[name].find((r) => r.id === target);
     consumed();
-    if (record) void start(record);
+    if (captureModes.includes(target)) collect(target);
+    else if (record) void start(record);
     else warn("记录已不可用，请重新搜索");
   }, [target, data, name, busy]);
   async function run(action: () => Promise<unknown>) {
@@ -350,7 +368,7 @@ export default function Modules({
       "## 下一步\n",
     ].join("\n");
   }
-  function save(form: HTMLFormElement) {
+  async function save(form: HTMLFormElement) {
     const f = new FormData(form);
     const values = Object.fromEntries(f);
     const field = (k: string) => String(f.get(k) || "");
@@ -393,11 +411,35 @@ export default function Modules({
           done: /^\[x\]/i.test(x),
         }));
     }
-    return api(
+    const file =
+      form.querySelector<HTMLInputElement>("[data-capture]")?.files?.[0];
+    if (
+      file &&
+      (file.size > 20971520 ||
+        ![
+          "image/png",
+          "image/jpeg",
+          "image/webp",
+          ...(upload === "资料上传" ? ["application/pdf"] : []),
+        ].includes(file.type))
+    )
+      throw Error("请检查附件格式和大小");
+    const record = (await api(
       edit?.id ? name + "/" + edit.id : name,
       edit?.id ? "PATCH" : "POST",
       payload,
-    );
+    )) as Entry;
+    if (file) {
+      try {
+        await api(
+          "files/kb/" + record.id + "?name=" + encodeURIComponent(file.name),
+          "POST",
+          file,
+        );
+      } catch {
+        warn("资料已保存，附件上传失败。请编辑该资料重新上传。");
+      }
+    }
   }
   async function schedule(r: Entry, time: string) {
     const start = instant(r.entry_date + "T" + time, d.me.timezone)!;
@@ -417,7 +459,8 @@ export default function Modules({
       throw Error("关联失败，已撤回排程");
     }
   }
-  const folders = new Set<string>();
+  const presets = ["工作方法论", "项目文档", "会议纪要", "行业与市场资料"];
+  const folders = new Set<string>(presets);
   if (name === "kb")
     for (const r of rows) {
       const parts = r.group_name.split("/").filter(Boolean);
@@ -450,6 +493,9 @@ export default function Modules({
           </div>
         )}
       </div>
+      {name === "kb" && !trash && data[name] && (
+        <QuickCapture choose={collect} />
+      )}
       <div className="bar filters">
         <input
           aria-label="搜索记录"
@@ -604,7 +650,32 @@ export default function Modules({
           )}
           {name === "kb" && (
             <div className="bar filters">
-              <button onClick={() => changeFolder("")}>全部资料</button>
+              <button
+                onClick={() => {
+                  changeFolder("");
+                  stars(false);
+                  search("");
+                }}
+              >
+                全部资料
+              </button>
+              {presets.map((f) => (
+                <button
+                  key={f}
+                  className={folder === f ? "chip" : ""}
+                  aria-pressed={folder === f}
+                  onClick={() => changeFolder(folder === f ? "" : f)}
+                >
+                  {f}
+                </button>
+              ))}
+              <button
+                aria-pressed={starred}
+                className={starred ? "chip" : ""}
+                onClick={() => stars(!starred)}
+              >
+                ★ 星标收藏
+              </button>
               <select
                 aria-label="文件夹"
                 value={folder}
@@ -631,7 +702,9 @@ export default function Modules({
               {Array.from(folders)
                 .sort()
                 .filter(
-                  (path) => path.split("/").slice(0, -1).join("/") === folder,
+                  (path) =>
+                    !presets.includes(path) &&
+                    path.split("/").slice(0, -1).join("/") === folder,
                 )
                 .map((path) => (
                   <button
@@ -666,6 +739,21 @@ export default function Modules({
                     {r.group_name}
                   </small>
                   <h3>{r.title}</h3>
+                  {name === "kb" && !trash && (
+                    <button
+                      disabled={busy}
+                      aria-pressed={!!r.is_starred}
+                      onClick={() =>
+                        run(() =>
+                          api("kb/" + r.id, "PATCH", {
+                            is_starred: !r.is_starred,
+                          }),
+                        )
+                      }
+                    >
+                      {r.is_starred ? "★ 取消星标" : "☆ 添加星标"}
+                    </button>
+                  )}
                   {r.amount_cents && <b>{money(r.amount_cents)}</b>}
                   {name === "health_logs" && (
                     <b>
@@ -840,7 +928,7 @@ export default function Modules({
       )}
       {edit && (
         <Dialog
-          protect={name !== "kb"}
+          protect={name !== "kb" || !!upload}
           title={(edit.id ? "编辑" : "新建") + title}
           close={async () => {
             if (!busy) {
@@ -863,6 +951,29 @@ export default function Modules({
               run(() => save(form));
             }}
           >
+            {upload && (
+              <label>
+                {upload} · 最大 20 MB
+                <input
+                  type="file"
+                  required
+                  data-capture
+                  accept={
+                    "image/png,image/jpeg,image/webp" +
+                    (upload === "资料上传" ? ",application/pdf" : "")
+                  }
+                  onChange={(e) => {
+                    const title = e.currentTarget.form?.elements.namedItem(
+                      "title",
+                    ) as HTMLInputElement;
+                    if (!title.value)
+                      title.value =
+                        e.currentTarget.files?.[0]?.name.slice(0, 160) || "";
+                  }}
+                />
+                <small>保存后上传。草稿不包含文件，重新打开需重新选择。</small>
+              </label>
+            )}
             <label>
               标题
               <input

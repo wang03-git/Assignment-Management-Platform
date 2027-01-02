@@ -71,6 +71,19 @@ test("七个模块、标签与备份", async ({ page }) => {
       await expect(dialog.getByLabel("标题")).toHaveValue("验证" + name);
       await button("关闭").click();
     }
+    if (name === "资料知识库") {
+      await button("☆ 添加星标").click();
+      await expect(button("★ 取消星标")).toBeVisible();
+      await button("工作台").click();
+      await button("网页收藏").click();
+      await expect(dialog.locator('select[name="kind"]')).toHaveValue("书签");
+      await button("关闭").click();
+      await button("★ 星标收藏").click();
+      await button("★ 取消星标").click();
+      await expect(page.locator(".records article")).toHaveCount(0);
+      await button("全部资料").click();
+      await expect(button("☆ 添加星标")).toBeVisible();
+    }
     if (name === "生活记录") {
       await page.getByLabel("牛奶").click();
       await expect(page.getByLabel("牛奶")).toBeChecked();

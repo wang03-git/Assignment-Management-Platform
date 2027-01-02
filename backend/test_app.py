@@ -171,6 +171,12 @@ def test_modules(client):
             if name != "projects":
                 assert not client.get(name + "?start=2027-01-01").json()["data"]
         path = name + "/" + result.json()["data"]["id"]
+        if name == "kb":
+            assert not client.get("kb?starred=true").json()["data"]
+            assert client.patch(path, json={"is_starred": True}).is_success
+            assert client.get("kb?starred=true").json()["data"][0]["is_starred"] is True
+            assert client.patch(path, json={"is_starred": False}).is_success
+            assert not client.get("kb?starred=true").json()["data"]
         paths.append(path)
         assert (
             client.patch(path, json={"title": "修改"}).json()["data"]["title"] == "修改"

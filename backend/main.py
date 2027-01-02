@@ -410,6 +410,7 @@ def listing(
     tag: str = "",
     status: str = "",
     trash: bool = False,
+    starred: bool = False,
     due: Date | None = None,
     start: Date | None = None,
     end: Date | None = None,
@@ -422,6 +423,8 @@ def listing(
         stmt = stmt.where(
             (c.title if "title" in c else c.name).contains(q, autoescape=True)
         )
+    if kind == "kb" and starred:
+        stmt = stmt.where(c.is_starred.is_(True))
     if category and "category_id" in c:
         stmt = stmt.where(c.category_id == category)
     if status and "status" in c:

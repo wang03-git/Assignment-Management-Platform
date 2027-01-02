@@ -77,7 +77,7 @@ fields_by_kind: dict[str, list[C]] = {
     ],
     "notes": [],
 }
-for kind, extras in {
+module_fields: dict[str, list[C]] = {
     "projects": [C("end_date", String), C("milestones", JSON)],
     "learning": [C("minutes", Integer), C("target", Integer)],
     "health_logs": [
@@ -89,9 +89,13 @@ for kind, extras in {
     ],
     "life": [C("items", JSON), C("mood", Integer)],
     "finance": [C("amount_cents", Integer)],
-    "kb": [C("url", String)],
+    "kb": [
+        C("url", String),
+        C("is_starred", Boolean, nullable=False, server_default="0"),
+    ],
     "reviews": [],
-}.items():
+}
+for kind, extras in module_fields.items():
     fields_by_kind[kind] = [
         C("entry_date", String),
         C("kind", String),
@@ -123,4 +127,12 @@ Index(
 )
 Index(
     "ix_reminders_time", tables["reminders"].c.user_id, tables["reminders"].c.remind_at
+)
+
+Index(
+    "ix_kb_starred",
+    tables["kb"].c.user_id,
+    tables["kb"].c.deleted_at,
+    tables["kb"].c.is_starred,
+    tables["kb"].c.created_at,
 )

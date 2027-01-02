@@ -115,6 +115,7 @@ class Finance(Entry):
 
 
 class Knowledge(Entry):
+    is_starred: bool = False
     kind: Literal["文档", "书签"]
     url: str = Field(default="", max_length=2000, pattern=r"^(https?://[^\s]+)?$")
 

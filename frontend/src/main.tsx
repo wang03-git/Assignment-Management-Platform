@@ -1,3 +1,4 @@
+import { QuickCapture } from "./components/QuickCapture";
 import { GlobalSearch, type Hit } from "./components/Search";
 import { confirmAction } from "./components/ConfirmDialog";
 import { Updates, useUpdates } from "./Updates";
@@ -943,6 +944,12 @@ function Desk({
                 ),
               )}
             </div>
+            <QuickCapture
+              choose={(mode) => {
+                navigate(mode === "灵感笔记" ? 6 : 8);
+                setTarget(mode);
+              }}
+            />
             <div className="gridbox">
               {timeline}
               {tasks}
@@ -1323,6 +1330,10 @@ function Desk({
           <Suspense fallback={<p role="status">正在打开…</p>}>
             <Modules
               key={page === 11 ? tag : entry?.id || page}
+              onNote={() => {
+                navigate(6);
+                setTarget("灵感笔记");
+              }}
               target={target}
               consumed={() => setTarget(undefined)}
               entry={page === 11 ? undefined : entry}

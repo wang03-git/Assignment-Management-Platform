@@ -182,4 +182,33 @@ test("离线重放、附件和 AI 确认", async ({ page, context }) => {
   await btn("复盘总结").click();
   await expect(page.locator(".records")).toContainText("断网前");
   console.log("weekly report OK");
+  await btn("工作台").click();
+  let created = 0;
+  page.on("request", (r) => {
+    if (r.url().endsWith("/api/v1/kb") && r.method() === "POST") created++;
+  });
+  await btn("资料上传").click();
+  await dialog.locator("[data-capture]").waitFor();
+  await btn("关闭").click();
+  expect(created).toBe(0);
+  await btn("图片摘录").click();
+  await dialog.locator("[data-capture]").setInputFiles("public/icon-192.png");
+  await expect(dialog.getByLabel("标题")).toHaveValue("icon-192.png");
+  await btn("保存").click();
+  const item = page
+    .locator(".records article")
+    .filter({ hasText: "icon-192.png" });
+  await item.getByText("☆ 添加星标").click();
+  await item.getByText("★ 取消星标").waitFor();
+  await page.reload();
+  await btn("资料知识库").click();
+  await btn("★ 星标收藏").click();
+  await item.getByText("★ 取消星标").waitFor();
+  await item.getByText("编辑").click();
+  await btn("删除附件").click();
+  await btn("确定").click();
+  await expect(btn("删除附件")).toHaveCount(0);
+  await btn("关闭").click();
+  expect(created).toBe(1);
+  console.log("quick capture and persisted star OK");
 });

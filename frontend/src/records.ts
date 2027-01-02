@@ -33,6 +33,7 @@ export type Entry = Omit<Row, "kind"> & {
   mood: number;
   amount_cents: number;
   url: string;
+  is_starred?: boolean;
   completed_at: string;
 };
 export async function all(name: string, query = "") {

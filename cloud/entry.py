@@ -89,6 +89,8 @@ def unpack(result):
         for field in ("tags", "subtasks", "links", "items", "milestones"):
             if field in row:
                 row[field] = json.loads(row[field])
+        if "is_starred" in row:
+            row["is_starred"] = bool(row["is_starred"])
         if "is_read" in row:
             row["is_read"] = bool(row["is_read"])
     return records
@@ -510,6 +512,7 @@ async def listing(
     tag: str = "",
     status: str = "",
     trash: bool = False,
+    starred: bool = False,
     due: Date | None = None,
     start: Date | None = None,
     end: Date | None = None,
@@ -526,6 +529,8 @@ async def listing(
         args.append(q)
     if kind not in labels:
         query += " AND deleted_at IS NOT NULL" if trash else " AND deleted_at IS NULL"
+        if kind == "kb" and starred:
+            query += " AND is_starred=1"
         if category:
             query += " AND category_id=?"
             args.append(category)
