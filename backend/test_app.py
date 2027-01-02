@@ -264,3 +264,52 @@ def test_global_search(client):
     assert {r["source"] for r in hits} == {"tasks", "projects"}
     register(client, "bob")
     assert not client.get("search?q=plan").json()["data"]
+
+
+def test_task_board(client):
+    from datetime import UTC, datetime, timedelta
+
+    register(client)
+    now = datetime.now(UTC)
+    project = client.post(
+        "projects", json={"title": "项目", "entry_date": "2026-01-01", "kind": "进行中"}
+    ).json()["data"]
+    pid = project["id"]
+    base = {
+        "title": "测试",
+        "estimated_min": 15,
+        "priority": 1,
+        "is_focus": True,
+        "project_id": pid,
+        "due_at": now.isoformat(),
+    }
+    for i in range(51):
+        r = client.post("tasks", json={**base, "title": str(i)})
+        assert r.is_success, r.text
+    path = "tasks?project_id=" + pid + "&priority=1&is_focus=true"
+    assert len(client.get(path + "&scope=today&page=2&size=50").json()["data"]) == 1
+    assert client.get(path + "&scope=week&totals=true").json()["data"] == [
+        {"status": "todo", "count": 51, "minutes": 765}
+    ]
+    key = r.json()["data"]["id"]
+    assert client.patch("tasks/" + key, json={"status": "done"}).is_success
+    assert client.get(path + "&scope=overdue&totals=true").json()["data"] == [
+        {"status": "todo", "count": 50, "minutes": 750}
+    ]
+    assert not client.get("tasks?priority=2").json()["data"]
+    legacy = client.post(
+        "tasks",
+        json={
+            "title": "旧记录",
+            "scheduled_start": (now - timedelta(days=1)).isoformat(),
+            "scheduled_end": (now + timedelta(days=1)).isoformat(),
+        },
+    ).json()["data"]
+    client.patch("projects/" + pid, json={"links": [legacy["id"]]})
+    assert client.get("tasks?scope=today&project_id=" + pid + "&priority=2").json()[
+        "data"
+    ] == [legacy]
+    assert client.post("tasks", json={**base, "estimated_min": -1}).status_code == 422
+    register(client, "other")
+    assert not client.get(path + "&totals=true").json()["data"]
+    assert not client.post("tasks", json=base).is_success

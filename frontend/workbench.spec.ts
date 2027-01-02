@@ -121,3 +121,57 @@ test("快速录入异常可修正，预览不写入", async ({ page }) => {
   await expect(page.locator(".assistant article")).toContainText("提交报告");
   expect(writes).toEqual([]);
 });
+
+test("项目新任务、估时、看板拖放与移动端状态切换", async ({ page }) => {
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).first().click();
+  await page.goto(process.env.TEST_URL!);
+  await click("还没有账号？注册");
+  await page
+    .getByLabel("邮箱")
+    .fill(process.env.TEST_EMAIL || crypto.randomUUID() + "@example.org");
+  await page.getByLabel("密码").fill(crypto.randomUUID());
+  if (process.env.TEST_INVITE)
+    await page.getByLabel("邀请码").fill(process.env.TEST_INVITE);
+  await click("创建账号");
+  const nav = (name: string) =>
+    page.locator("aside").getByTitle(name, { exact: true }).click();
+  await nav("项目管理");
+  await click("新建记录");
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("标题").fill("开发验证");
+  await click("保存");
+  await click("＋新任务");
+  await dialog.getByLabel("标题").fill("看板验证");
+  await expect(
+    dialog.getByLabel("所属项目").locator("option:checked"),
+  ).toHaveText("开发验证");
+  await dialog.getByLabel("预估时长").fill("75");
+  await dialog.getByLabel("重点任务").check();
+  await click("保存");
+  await expect(page.locator(".projects")).toContainText("1 项任务");
+  await nav("任务管理");
+  await page.getByLabel("筛选项目").selectOption({ label: "开发验证" });
+  await expect(page.locator(".totals")).toContainText("1 小时 15 分钟");
+  await click("看板");
+  const card = page
+    .locator('[data-lane="todo"] .row')
+    .filter({ hasText: "看板验证" });
+  await card.dragTo(page.locator('[data-lane="in_progress"]'));
+  await expect(page.locator('[data-lane="in_progress"]')).toContainText(
+    "看板验证",
+  );
+  await page.reload();
+  await nav("任务管理");
+  await click("看板");
+  await expect(page.locator('[data-lane="in_progress"]')).toContainText(
+    "看板验证",
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByLabel("更改状态 看板验证").selectOption("done");
+  await expect(page.locator('[data-lane="done"]')).toContainText("看板验证");
+  await expect(page.locator(".totals")).toContainText("0 小时 0 分钟");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    390,
+  );
+});

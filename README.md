@@ -57,7 +57,7 @@ docker compose ps
 
 - 侧栏按工作枢纽、知识与记录、洞察与成长、智能与系统分组。点顶部搜索或按 ⌘K / Ctrl+K 检索任务、日程、项目和资料标题，每类最多 5 条。工作台快速录入栏点击「发送给 AI」后会将输入交给 Workers AI，确认前不会创建记录。
 - 按 **N** 或点击「新建任务」。任务按截止日和排程覆盖日显示，同日仅计一次。待安排统计未完成、未取消且无截止或排程时间的任务。周完成率按所选日期所在周的任务去重计算。点击日期查看当日安排，点击月份标题回到今天。
-- 「任务管理」可切换列表与看板、搜索筛选、批量完成、编辑子任务和恢复回收站记录。标签和分类筛选可在任务、日程、笔记和提醒列表间保留。有引用的分类和标签需要先解除关联才能删除。
+- 「任务管理」支持当日、本周、已逾期、项目、重点和优先级筛选，汇总未完成且未取消任务的预估时长。看板每列独立分页，可拖动或用状态下拉框换列。项目卡片可直接新建关联任务，有任务时按任务完成率显示进度，否则按里程碑计算。任务列表支持搜索筛选、批量完成、编辑子任务和恢复回收站记录。标签和分类筛选可在任务、日程、笔记和提醒列表间保留。有引用的分类和标签需要先解除关联才能删除。
 - 「日程日历」提供月、周、日视图。桌面端可拖动任务到月历，确认后排入 09:00–10:00。也可以在任务里指定起止时间。创建重复日程会生成 2–52 条独立记录，可逐条编辑。工作日指周一至周五，按月重复时跳过无对应日期的月份。在线保存日程或排程任务时会检查拟定时段及每次重复，跨日、拖放、学习排程与 AI 日程确认也会提示冲突。首尾相接不算重叠，已取消、已删除和当前编辑的记录不参与比较。提示后仍可确认保存，离线新建排程任务时无法检查冲突。导出 `.ics` 包含当前账号的日程和已排程任务。
 - 可新建独立提醒，或在任务和日程中设置提前 10、15、30 分钟或 1 天提醒。关联提醒跟随开始时间，没有开始时间时使用截止时间。点击关联提醒打开原记录。打开页面时，铃铛根据已加载的到期未读提醒显示红点。云端还可开启系统推送。
 - 「项目管理」可关联任务、日程、笔记和资料，显示已完成任务占比，支持里程碑和归档。「学习成长」按课程汇总累计分钟，统计本周、本月时长。「健康管理」按类型、习惯名称和单位展示近 7 或 30 天记录。运动可记录时长、消耗，睡眠可记录质量。学习记录可选择开始时间排入日程，排程后回工作台查看。
@@ -109,7 +109,7 @@ uv run uvicorn main:app --port 8012
 
 ### 更新 Cloudflare 部署
 
-旧版 D1 升级前先导出备份。已有 kb 表且还没有 is_starred 列时执行一次 `wrangler d1 execute assignment-management-platform --remote --file cloud/stars.sql`，当前生产库已完成。V1.3.1 首次发布前，在已有 kb 表的数据库执行 `wrangler d1 execute assignment-management-platform --remote --file services/chunks.sql` 建立检索索引并回填，现有生产库已执行。对尚未包含七张扩展表的 Phase 1 数据库执行一次 `wrangler d1 execute assignment-management-platform --remote --file cloud/modules.sql`。现有生产库已经执行，无需重复。新安装的 Alembic 数据库直接升级到 head 即可。旧版 D1 缺少健康扩展字段时执行一次 `cloud/health.sql`。新建云端数据库另需执行一次 `services/schema.sql`。新旧云端库都需执行 `services/drafts.sql` 添加资料草稿表，上述 D1 操作都使用同一条 Wrangler 命令替换文件名。现有生产库已完成这些操作。
+旧版 D1 升级前先导出备份。含全文检索虚拟表时整库导出会失败，可通过 Wrangler D1 Time Travel 保存升级前的恢复书签。已有 tasks 表且缺少 estimated_min、is_focus 和 project_id 三列时，执行一次 `wrangler d1 execute assignment-management-platform --remote --file cloud/task-planning.sql`，当前生产库已执行。已有 kb 表且还没有 is_starred 列时执行一次 `wrangler d1 execute assignment-management-platform --remote --file cloud/stars.sql`，当前生产库已完成。V1.3.1 首次发布前，在已有 kb 表的数据库执行 `wrangler d1 execute assignment-management-platform --remote --file services/chunks.sql` 建立检索索引并回填，现有生产库已执行。对尚未包含七张扩展表的 Phase 1 数据库执行一次 `wrangler d1 execute assignment-management-platform --remote --file cloud/modules.sql`。现有生产库已经执行，无需重复。新安装的 Alembic 数据库直接升级到 head 即可。旧版 D1 缺少健康扩展字段时执行一次 `cloud/health.sql`。新建云端数据库另需执行一次 `services/schema.sql`。新旧云端库都需执行 `services/drafts.sql` 添加资料草稿表，上述 D1 操作都使用同一条 Wrangler 命令替换文件名。现有生产库已完成这些操作。
 
 1. 安装 Node.js 24、npm、uv 和 Wrangler。使用 `uv tool install workers-py --python 3.12` 安装 pywrangler。执行 `wrangler login`，确认有 Workers 脚本、Pages 和 D1 的写入权限。
 2. 在仓库根目录确认 `wrangler.jsonc` 中的 Worker 和 D1 绑定指向目标环境。重新部署现有服务使用 `./cloud/deploy.sh`。该命令构建云端前端、准备共享 Python 逻辑与农历表，先发布 Python Worker 与 `services/` 中的内部服务，再将前端和 API 转发函数发布到 Pages 的 main 分支。检查 `pages/wrangler.jsonc` 中的 API 服务绑定是否指向该 Worker。仅验证 Worker 构建并跳过 Pages 发布可追加 `--dry-run`。普通的 `npm run build` 面向本地后端，不能直接替代云端构建。
@@ -185,6 +185,11 @@ Assignment-Management-Platform/
 ## 更新日志
 
 每次完成改动时，同步更新使用说明和本节。最新记录排在最前。
+
+### 2027-01-02 · V1.3.2 任务看板与项目进度
+
+- 任务可按时间、项目、优先级与重点筛选，按筛选范围汇总剩余估时。项目按阶段展示，支持直接建任务。修复项目加载后预选关联被清空的问题。
+- 已通过本地迁移检查、10 项 Python 测试、13 项 Node 测试和 8 项浏览器测试，覆盖拖拽、刷新持久化、390px 状态切换及三套主题对比度。生产 D1 已添加任务字段和索引。
 
 ### 2027-01-02 · 知识库收藏与快捷收集
 

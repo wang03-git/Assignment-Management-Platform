@@ -38,6 +38,9 @@ class Step(BaseModel):
 
 
 class Task(Note):
+    estimated_min: int = Field(default=0, ge=0, le=100000)
+    project_id: str | None = None
+    is_focus: bool = False
     lead_minutes: Literal[10, 15, 30, 1440] | None = None
     status: Literal["inbox", "todo", "in_progress", "done", "cancelled"] = "todo"
     priority: int = Field(default=2, ge=1, le=4)
@@ -161,6 +164,15 @@ Kind = Literal[
 
 def utc(dt):
     return dt.astimezone(UTC).isoformat(timespec="microseconds").replace("+00:00", "Z")
+
+
+def task_window(scope, tz):
+    today = datetime.now(tz).date()
+    first = today - timedelta(days=today.weekday()) if scope == "week" else today
+    last = first + timedelta(days=7 if scope == "week" else 1)
+    return utc(datetime.combine(first, datetime.min.time(), tz)), utc(
+        datetime.combine(last, datetime.min.time(), tz)
+    )
 
 
 def validate_fields(kind, body, old):
@@ -367,3 +379,10 @@ def search_query(user: str, q: str):
             ORDER BY created_at DESC LIMIT 5)"""
         for kind in kinds
     ), (user, q.strip()) * len(kinds)
+
+
+# Existing projects may link tasks through their JSON list.
+project_predicate = """(tasks.project_id=:pid OR tasks.id IN (
+    SELECT j.value FROM projects p, json_each(p.links) j
+    WHERE p.id=:pid AND p.user_id=tasks.user_id AND p.deleted_at IS NULL
+))"""

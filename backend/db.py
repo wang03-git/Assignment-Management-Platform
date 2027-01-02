@@ -56,6 +56,9 @@ fields_by_kind: dict[str, list[C]] = {
         C("status", String),
         C("lead_minutes", Integer),
         C("priority", Integer),
+        C("estimated_min", Integer, nullable=False, server_default="0"),
+        C("is_focus", Boolean, nullable=False, server_default="0"),
+        C("project_id", String),
         C("due_at", String),
         C("scheduled_start", String),
         C("scheduled_end", String),
@@ -136,3 +139,13 @@ Index(
     tables["kb"].c.is_starred,
     tables["kb"].c.created_at,
 )
+
+task_cols = tables["tasks"].c
+Index(
+    "ix_tasks_board",
+    task_cols.user_id,
+    task_cols.deleted_at,
+    task_cols.status,
+    task_cols.created_at,
+)
+Index("ix_tasks_project", task_cols.user_id, task_cols.project_id)

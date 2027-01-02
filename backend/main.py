@@ -16,12 +16,22 @@ from pydantic import BaseModel, EmailStr, Field
 from slowapi import Limiter
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
-from sqlalchemy import String, select
+from sqlalchemy import String, case, func, select, text
 from sqlalchemy.exc import IntegrityError
 from starlette.exceptions import HTTPException as HTTPError
 
 from db import engine, sessions, tables, users
-from domain import Event, Kind, conflict_query, modules, occurrences, search_query, utc
+from domain import (
+    Event,
+    Kind,
+    conflict_query,
+    modules,
+    occurrences,
+    project_predicate,
+    search_query,
+    task_window,
+    utc,
+)
 from records import query, rows, summary, validate
 from schedule import export_calendar
 
@@ -411,6 +421,12 @@ def listing(
     status: str = "",
     trash: bool = False,
     starred: bool = False,
+    scope: str = Query("", pattern="^(today|week|overdue|all)?$"),
+    priority: int | None = Query(None, ge=1, le=4),
+    is_focus: bool | None = None,
+    project_id: str = "",
+    totals: bool = False,
+    compact: bool = False,
     due: Date | None = None,
     start: Date | None = None,
     end: Date | None = None,
@@ -439,6 +455,25 @@ def listing(
         def boundary(day):
             return utc(datetime.combine(day, datetime.min.time(), tz))
 
+        if compact and kind == "projects":
+            stmt = stmt.with_only_columns(c.id, c.title, c.links)
+        if kind == "tasks":
+            if priority is not None:
+                stmt = stmt.where(c.priority == priority)
+            if is_focus is not None:
+                stmt = stmt.where(c.is_focus == is_focus)
+            if project_id:
+                stmt = stmt.where(text(project_predicate).bindparams(pid=project_id))
+            if scope == "overdue":
+                stmt = stmt.where(
+                    c.due_at < now(), c.status.not_in(["cancelled", "done"])
+                )
+            elif scope in ("today", "week"):
+                lo, hi = task_window(scope, tz)
+                stmt = stmt.where(
+                    ((c.due_at >= lo) & (c.due_at < hi))
+                    | ((c.scheduled_start < hi) & (c.scheduled_end > lo))
+                )
         if kind == "tasks" and due:
             stmt = stmt.where(
                 c.due_at >= boundary(due), c.due_at < boundary(due + timedelta(days=1))
@@ -464,6 +499,22 @@ def listing(
                 stmt = stmt.where(c.end_at > boundary(start))
             if end:
                 stmt = stmt.where(c.start_at < boundary(end))
+        if kind == "tasks" and totals:
+            minutes = case(
+                (c.status.in_(["cancelled", "done"]), 0), else_=c.estimated_min
+            )
+            return ok(
+                rows(
+                    db,
+                    stmt.order_by(None)
+                    .with_only_columns(
+                        c.status,
+                        func.count().label("count"),
+                        func.sum(minutes).label("minutes"),
+                    )
+                    .group_by(c.status),
+                )
+            )
         data = rows(db, stmt.limit(size + 1).offset((page - 1) * size))
         return {
             **ok(data[:size]),

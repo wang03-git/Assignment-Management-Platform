@@ -13,6 +13,14 @@ from domain import aggregate, utc, validate_fields
 
 def validate(db, user, kind, body, old):
     fields = validate_fields(kind, body, old)
+    if fields.get("project_id") and fields["project_id"] != old.get("project_id"):
+        projects = tables["projects"].c
+        if not db.scalar(
+            query("projects", user)
+            .where(projects.id == fields["project_id"])
+            .with_only_columns(projects.id)
+        ):
+            raise HTTPException(422, "项目不存在")
     for name, ids in [
         (
             "categories",

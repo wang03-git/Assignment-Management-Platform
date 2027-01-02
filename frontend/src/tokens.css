@@ -1013,3 +1013,41 @@ footer {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+.task-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.list .row:has(.task-meta) {
+  flex-wrap: wrap;
+}
+.task-meta small {
+  display: block;
+}
+.board > div {
+  flex: 1;
+  min-width: min(230px, 85%);
+}
+.board .task-meta select {
+  width: auto;
+  padding: 5px;
+}
+.board .task-meta button {
+  color: var(--accent);
+}
+.totals {
+  margin: 12px 0;
+}
+.projects progress {
+  width: 100%;
+  display: block;
+  margin: 6px 0;
+}
+@media (min-width: 1100px) {
+  .records.projects {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

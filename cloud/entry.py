@@ -29,7 +29,9 @@ from domain import (
     format_calendar,
     modules,
     occurrences,
+    project_predicate,
     search_query,
+    task_window,
     utc,
     validate_fields,
 )
@@ -89,6 +91,8 @@ def unpack(result):
         for field in ("tags", "subtasks", "links", "items", "milestones"):
             if field in row:
                 row[field] = json.loads(row[field])
+        if "is_focus" in row:
+            row["is_focus"] = bool(row["is_focus"])
         if "is_starred" in row:
             row["is_starred"] = bool(row["is_starred"])
         if "is_read" in row:
@@ -513,6 +517,12 @@ async def listing(
     status: str = "",
     trash: bool = False,
     starred: bool = False,
+    scope: str = Query("", pattern="^(today|week|overdue|all)?$"),
+    priority: int | None = Query(None, ge=1, le=4),
+    is_focus: bool | None = None,
+    project_id: str = "",
+    totals: bool = False,
+    compact: bool = False,
     due: Date | None = None,
     start: Date | None = None,
     end: Date | None = None,
@@ -521,7 +531,10 @@ async def listing(
     ctx=auth,
 ):
     db, user = ctx
-    query = f"SELECT * FROM {kind} WHERE user_id=?"
+    columns = "id,title,links" if kind == "projects" and compact else "*"
+    if kind == "tasks" and totals:
+        columns = "status,count(*) AS count,sum(CASE WHEN status IN ('done','cancelled') THEN 0 ELSE estimated_min END) AS minutes"
+    query = f"SELECT {columns} FROM {kind} WHERE user_id=?"
     args = [user]
     if q:
         field = "name" if kind in labels else "title"
@@ -529,6 +542,23 @@ async def listing(
         args.append(q)
     if kind not in labels:
         query += " AND deleted_at IS NOT NULL" if trash else " AND deleted_at IS NULL"
+        if kind == "tasks":
+            if priority is not None:
+                query += " AND priority=?"
+                args.append(priority)
+            if is_focus is not None:
+                query += " AND is_focus=?"
+                args.append(is_focus)
+            if project_id:
+                query += " AND " + project_predicate.replace(":pid", "?")
+                args.extend([project_id, project_id])
+            if scope == "overdue":
+                query += " AND due_at<? AND status NOT IN ('done','cancelled')"
+                args.append(now())
+            elif scope in ("today", "week"):
+                lo, hi = task_window(scope, zone((await profile(db, user))["timezone"]))
+                query += " AND ((due_at>=? AND due_at<?) OR (scheduled_start<? AND scheduled_end>?))"
+                args.extend([lo, hi, hi, lo])
         if kind == "kb" and starred:
             query += " AND is_starred=1"
         if category:
@@ -568,6 +598,8 @@ async def listing(
             if kind == "events" and end:
                 query += " AND start_at<?"
                 args.append(midnight(end, tz))
+    if kind == "tasks" and totals:
+        return ok(await rows(db, query + " GROUP BY status", *args))
     data = await rows(
         db,
         query + " ORDER BY created_at LIMIT ? OFFSET ?",
@@ -600,6 +632,8 @@ async def fields_for(db, user, kind, body, old):
         ):
             raise HTTPException(409, "名称已存在")
         return fields
+    if fields.get("project_id") and fields["project_id"] != old.get("project_id"):
+        await lookup(db, user, "projects", fields["project_id"])
     if fields["category_id"] is not None:
         await lookup(db, user, "categories", fields["category_id"])
     ids = fields["tags"]

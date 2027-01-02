@@ -27,6 +27,7 @@ export type Edit = {
   row?: Row;
   category?: string;
   tag?: string;
+  project?: string;
 };
 export function Dialog({
   title,
@@ -94,13 +95,15 @@ export function Dialog({
   );
 }
 export function Editor({
-  edit: { kind, row: r, category, tag },
+  edit: { kind, row: r, category, tag, project },
+  projects,
   data: d,
   close,
   done,
   logout,
 }: {
   edit: Edit;
+  projects: { id: string; title: string }[];
   data: Data;
   close: () => void;
   done: () => void;
@@ -109,6 +112,7 @@ export function Editor({
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [steps, setSteps] = useState(r?.subtasks || []);
+  const [projectId, setProjectId] = useState(r?.project_id || project || "");
   const [repeat, setRepeat] = useState("");
   const tz = d.me.timezone,
     date = d.selected.date;
@@ -141,9 +145,16 @@ export function Editor({
             delete body.count;
           }
           if (task) {
+            body.is_focus = entries.has("is_focus");
+            body.project_id = body.project_id || null;
+            body.estimated_min = Number(body.estimated_min || 0);
             body.subtasks = steps.filter((s) => s.title.trim());
             if (body.status === "inbox")
-              body.due_at = body.scheduled_start = body.scheduled_end = null;
+              body.lead_minutes =
+                body.due_at =
+                body.scheduled_start =
+                body.scheduled_end =
+                  null;
           }
           if ((event || task) && !(await confirmSlot(body, r?.id))) {
             setBusy(false);
@@ -294,6 +305,53 @@ export function Editor({
                   </label>
                 )}
               </div>
+            )}
+            {task && (
+              <>
+                <div className="pair">
+                  <label>
+                    所属项目
+                    <select
+                      name="project_id"
+                      value={projectId}
+                      onChange={(e) => setProjectId(e.target.value)}
+                    >
+                      <option value="">无直接关联</option>
+                      {(r?.project_id || project) &&
+                        !projects.some(
+                          (p) => p.id === (r?.project_id || project),
+                        ) && (
+                          <option value={r?.project_id || project}>
+                            原关联项目
+                          </option>
+                        )}
+                      {projects.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.title}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    预估时长（分钟）
+                    <input
+                      name="estimated_min"
+                      type="number"
+                      min={0}
+                      max={100000}
+                      defaultValue={r?.estimated_min || 0}
+                    />
+                  </label>
+                </div>
+                <label className="chip">
+                  <input
+                    type="checkbox"
+                    name="is_focus"
+                    defaultChecked={r?.is_focus}
+                  />
+                  重点任务
+                </label>
+              </>
             )}
             {event && !r && (
               <>

@@ -1,3 +1,4 @@
+import { FolderKanban } from "lucide-react";
 import { QuickCapture, captureModes } from "./components/QuickCapture";
 import { confirmAction, chooseTime } from "./components/ConfirmDialog";
 import { Files } from "./Extras";
@@ -149,7 +150,18 @@ function Ledger({ rows }: { rows: Entry[] }) {
     </>
   );
 }
+function stage(r: Entry) {
+  if (r.kind === "暂停") return "未开始";
+  if (
+    r.kind === "进行中" &&
+    r.milestones.length &&
+    r.milestones.filter((m) => m.done).length / r.milestones.length >= 0.8
+  )
+    return "收尾中";
+  return r.kind;
+}
 export default function Modules({
+  newTask,
   entry,
   action,
   showTasks,
@@ -165,6 +177,7 @@ export default function Modules({
   entry?: Row;
   action?: string;
   showTasks: () => void;
+  newTask: (project: string) => void;
   onNote: () => void;
   target?: string;
   consumed: () => void;
@@ -259,9 +272,11 @@ export default function Modules({
     )
     .filter((r) => name !== "finance" || r.entry_date.startsWith(month))
     .sort((a, b) => b.entry_date.localeCompare(a.entry_date));
+  const [phase, setPhase] = useState("全部");
   const visible = rows.filter(
     (r) =>
       matches(r) &&
+      (name !== "projects" || phase === "全部" || phase === stage(r)) &&
       (!starred || r.is_starred) &&
       (!folder ||
         r.group_name === folder ||
@@ -717,15 +732,38 @@ export default function Modules({
                 ))}
             </div>
           )}
+          {name === "projects" && (
+            <div className="tabs flex-wrap">
+              {["全部", "进行中", "收尾中", "未开始", "已完成", "归档"].map(
+                (item) => (
+                  <button
+                    key={item}
+                    className={phase === item ? "active" : ""}
+                    onClick={() => setPhase(item)}
+                  >
+                    {item}
+                  </button>
+                ),
+              )}
+            </div>
+          )}
           {!visible.length && <p className="empty">暂无记录</p>}
-          <div className="records">
+          <div className={name === "projects" ? "records projects" : "records"}>
             {visible.map((r) => {
               const related = refs.filter(
-                (t) => r.links.includes(t.id) || t.links?.includes(r.id),
+                (t) =>
+                  r.links.includes(t.id) ||
+                  t.links?.includes(r.id) ||
+                  (name === "projects" && t.project_id === r.id),
               );
               const tasks = related.filter((t) => t.sourceName === "tasks");
               const steps = r[checklist];
               const stepsDone = steps?.filter((s) => s.done).length;
+              const days = r.end_date
+                ? Math.round(
+                    (Date.parse(r.end_date) - Date.parse(d.today)) / 86400000,
+                  )
+                : null;
               const progress = tasks.length
                 ? Math.round(
                     (tasks.filter((t) => t.status === "done").length * 100) /
@@ -784,25 +822,49 @@ export default function Modules({
                     </p>
                   )}
                   {name === "life" && <small>心情 {"★".repeat(r.mood)}</small>}
-                  {name === "projects" &&
-                    goalId &&
-                    r.category_id === goalId &&
-                    !!steps.length && (
+                  {name === "projects" && (
+                    <>
+                      <div className="bar">
+                        <FolderKanban />
+                        <span className="chip">{stage(r)}</span>
+                        <small>{tasks.length} 项任务</small>
+                      </div>
                       <div>
-                        里程碑完成{" "}
-                        {Math.round((100 * stepsDone) / steps.length)}%{" "}
+                        {progress === null ? "里程碑完成" : "任务完成"}{" "}
+                        {progress ??
+                          Math.round((100 * stepsDone) / (steps.length || 1))}
+                        %
                         <progress
-                          aria-label="里程碑完成进度"
-                          value={stepsDone}
-                          max={steps.length}
+                          aria-label={
+                            progress === null
+                              ? "里程碑完成进度"
+                              : "任务完成进度"
+                          }
+                          value={
+                            progress ??
+                            Math.round((100 * stepsDone) / (steps.length || 1))
+                          }
+                          max={100}
                         />
                       </div>
-                    )}
-                  {name === "projects" && progress !== null && (
-                    <div>
-                      任务完成 {progress}%{" "}
-                      <progress value={progress} max={100} />
-                    </div>
+                      <small>
+                        {days === null
+                          ? "未设置截止日期"
+                          : days === 0
+                            ? "今日截止"
+                            : days > 0
+                              ? "还剩 " + days + " 天"
+                              : "已过截止日 " + -days + " 天"}
+                      </small>
+                      {!trash && (
+                        <div className="bar filters">
+                          <button onClick={() => newTask(r.id)}>
+                            ＋新任务
+                          </button>
+                          <button onClick={() => start(r)}>项目详情</button>
+                        </div>
+                      )}
+                    </>
                   )}
                   {r.url && (
                     <a rel="noreferrer" target="_blank" href={r.url}>

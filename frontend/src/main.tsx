@@ -1,3 +1,5 @@
+import { all, type Entry } from "./records";
+import { TaskBoard, lanes, type Total } from "./pages/TaskBoard";
 import { QuickCapture } from "./components/QuickCapture";
 import { GlobalSearch, type Hit } from "./components/Search";
 import { confirmAction } from "./components/ConfirmDialog";
@@ -296,6 +298,14 @@ function Desk({
     [items, fill] = useState<Row[]>([]),
     [board, columns] = useState(false),
     [num, jump] = useState(1);
+  const [scope, setScope] = useState("all"),
+    [priority, setPriority] = useState(""),
+    [project, setProject] = useState(""),
+    [focus, setFocus] = useState(false),
+    [projects, setProjects] = useState<Entry[]>([]),
+    [totals, setTotals] = useState<Total[]>();
+  const totalCount = totals?.reduce((n, t) => n + t.count, 0);
+  const remaining = totals?.reduce((n, t) => n + t.minutes, 0) || 0;
   const [view, switchView] = useState("月"),
     [batch, pick] = useState<string[]>([]),
     [selecting, selectMode] = useState(false);
@@ -343,7 +353,22 @@ function Desk({
   useEffect(() => {
     pick([]);
     selectMode(false);
-  }, [kind, page, trash, q, category, tag, status, num, rev]);
+  }, [
+    kind,
+    page,
+    trash,
+    q,
+    category,
+    tag,
+    status,
+    num,
+    rev,
+    scope,
+    priority,
+    project,
+    focus,
+    board,
+  ]);
   useEffect(() => {
     document.documentElement.dataset.theme =
       localStorage.getItem("theme:" + d.me.id) || "";
@@ -436,6 +461,10 @@ function Desk({
     }
   };
   function browse(k: Kind, c = "", t = "") {
+    setScope("all");
+    setPriority("");
+    setProject("");
+    setFocus(false);
     list(k);
     filter(c);
     mark(t);
@@ -500,30 +529,89 @@ function Desk({
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
   }, [edit, panel]);
+  const planning = page === 1 && kind === "tasks";
+  const needProjects = planning || edit?.kind === "tasks";
+  useEffect(() => {
+    if (!needProjects || !navigator.onLine) return;
+    let current = true;
+    all("projects", "&compact=true")
+      .then((a) => {
+        if (current) setProjects(a);
+      })
+      .catch((e) => {
+        if (current) warn(e.message);
+      });
+    return () => {
+      current = false;
+    };
+  }, [needProjects, rev, notice]);
+  const params = new URLSearchParams({
+    category,
+    tag,
+    q,
+    status,
+    trash: String(trash),
+  });
+  if (planning) {
+    if (scope !== "all") params.set("scope", scope);
+    if (priority) params.set("priority", priority);
+    if (project) params.set("project_id", project);
+    if (focus) params.set("is_focus", "true");
+  }
+  const query = params.toString();
+  const kanban = planning && board && !trash && navigator.onLine;
   useEffect(() => {
     if (page !== 1) return;
     let active = true;
-    const params = new URLSearchParams({
-      category,
-      tag,
-      q,
-      status,
-      trash: String(trash),
-      page: String(num),
-      size: "50",
-    });
+    setTotals(undefined);
     fill([]);
-    readFresh(kind + "?" + params, (a) => {
-      if (active) fill(a as Row[]);
-    })
-      .then((a) => {
-        if (active) fill(a as Row[]);
-      })
-      .catch((e) => warn(e.message));
+    const timer = setTimeout(
+      () => {
+        const fail = (e: Error) => {
+          if (active) warn(e.message);
+        };
+        if (planning && navigator.onLine)
+          api("tasks?" + query + "&totals=true")
+            .then((data) => {
+              if (active) setTotals(data as Total[]);
+            })
+            .catch(fail);
+        if (!kanban) {
+          const update = (a: unknown) => {
+            if (active) fill(a as Row[]);
+          };
+          readFresh(kind + "?" + query + "&page=" + num + "&size=50", update)
+            .then(update)
+            .catch(fail);
+        }
+      },
+      q ? 220 : 0,
+    );
     return () => {
       active = false;
+      clearTimeout(timer);
     };
-  }, [kind, page, q, category, tag, status, trash, rev, num]);
+  }, [kind, page, query, q, rev, num, planning, kanban, notice]);
+  async function move(r: Row, next: string) {
+    if (next === r.status) return;
+    const clear = next === "inbox" && (r.due_at || r.scheduled_start);
+    if (
+      clear &&
+      !(await confirmAction("移到待安排会清空截止、排程和关联提醒，继续吗？"))
+    )
+      return;
+    await perform("tasks/" + r.id, "PATCH", {
+      status: next,
+      ...(clear
+        ? {
+            due_at: null,
+            scheduled_start: null,
+            scheduled_end: null,
+            lead_minutes: null,
+          }
+        : {}),
+    });
+  }
   const rows = (arr: Row[], type: Kind) =>
     arr.map((r) => {
       const k = r.kind || type,
@@ -611,7 +699,10 @@ function Desk({
               <small
                 className={
                   r.severity === "urgent" ||
-                  (!done && r.due_at && Date.parse(r.due_at) < clock)
+                  (!done &&
+                    r.status !== "cancelled" &&
+                    r.due_at &&
+                    Date.parse(r.due_at) < clock)
                     ? "urgent"
                     : ""
                 }
@@ -622,6 +713,43 @@ function Desk({
                 )}
               </small>
             </>
+          )}
+          {planning && !trash && k === "tasks" && (
+            <div className="task-meta">
+              <small>
+                {r.is_focus ? "★ " : ""}P{r.priority} ·{" "}
+                {projects
+                  .filter(
+                    (p) => p.id === r.project_id || p.links?.includes(r.id),
+                  )
+                  .map((p) => p.title)
+                  .join("、") || "无项目"}{" "}
+                · {r.estimated_min || 0} 分钟
+              </small>
+              {kanban && (
+                <>
+                  <select
+                    aria-label={"更改状态 " + r.title}
+                    value={r.status}
+                    onChange={(e) => move(r, e.target.value)}
+                  >
+                    {lanes.map((k) => (
+                      <option key={k} value={k}>
+                        {states[k]}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    onClick={() => {
+                      drag.current = r;
+                      void schedule(d.today);
+                    }}
+                  >
+                    今日排期
+                  </button>
+                </>
+              )}
+            </div>
           )}
           {trash && (
             <button onClick={() => perform(k + "/" + r.id + "/restore")}>
@@ -1196,7 +1324,72 @@ function Desk({
                 </button>
               ))}
             </div>
+            {planning && (
+              <div className="tabs flex-wrap">
+                {Object.entries({
+                  all: "全部",
+                  today: "当日",
+                  week: "本周",
+                  overdue: "已逾期",
+                }).map(([key, title]) => (
+                  <button
+                    key={key}
+                    className={scope === key ? "active" : ""}
+                    onClick={() => {
+                      setScope(key);
+                      jump(1);
+                    }}
+                  >
+                    {title}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="filters">
+              {planning && (
+                <>
+                  <select
+                    aria-label="筛选项目"
+                    value={project}
+                    onChange={(e) => {
+                      setProject(e.target.value);
+                      jump(1);
+                    }}
+                  >
+                    <option value="">所有项目</option>
+                    {projects.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.title}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label="筛选优先级"
+                    value={priority}
+                    onChange={(e) => {
+                      setPriority(e.target.value);
+                      jump(1);
+                    }}
+                  >
+                    <option value="">所有优先级</option>
+                    {[1, 2, 3, 4].map((n) => (
+                      <option key={n} value={n}>
+                        P{n}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    aria-pressed={focus}
+                    className={focus ? "chip" : ""}
+                    onClick={() => {
+                      setFocus(!focus);
+                      jump(1);
+                    }}
+                  >
+                    {focus ? "★" : "☆"} 重点任务
+                  </button>
+                </>
+              )}
               <input
                 placeholder="搜索"
                 value={q}
@@ -1278,7 +1471,13 @@ function Desk({
                           完成选中 ({batch.length})
                         </button>
                       )}
-                      <button onClick={() => columns(!board)}>
+                      <button
+                        disabled={trash || !navigator.onLine}
+                        onClick={() => {
+                          columns(!board);
+                          jump(1);
+                        }}
+                      >
                         {board ? "列表" : "看板"}
                       </button>
                     </>
@@ -1294,42 +1493,54 @@ function Desk({
                 </>
               )}
             </div>
-            {board && kind === "tasks" ? (
-              <div className="board">
-                {Object.keys(states)
-                  .slice(0, 5)
-                  .map((k) => (
-                    <div key={k}>
-                      <b>{states[k]}</b>
-                      {rows(
-                        items.filter((r) => r.status === k),
-                        kind,
-                      )}
-                    </div>
-                  ))}
-              </div>
-            ) : (
-              rows(items, kind)
+            {planning && totals && (
+              <p className="totals">
+                共 {totalCount} 项 · 剩余预估 {Math.floor(remaining / 60)} 小时{" "}
+                {remaining % 60} 分钟
+              </p>
             )}
-            {!items.length && <div className="empty">暂无记录</div>}
-            <div className="bar">
-              <button disabled={num === 1} onClick={() => jump(num - 1)}>
-                上一页
-              </button>
-              {num}
-              <button
-                disabled={items.length < 50}
-                onClick={() => jump(num + 1)}
-              >
-                下一页
-              </button>
-            </div>
+            {kanban ? (
+              totals && (
+                <TaskBoard
+                  key={query + rev}
+                  totals={totals}
+                  query={query}
+                  render={(a) => rows(a, "tasks")}
+                  drop={(k) => {
+                    if (drag.current) void move(drag.current, k);
+                    drag.current = undefined;
+                  }}
+                />
+              )
+            ) : (
+              <>
+                {rows(items, kind)}
+                {!items.length && <div className="empty">暂无记录</div>}
+                <div className="bar">
+                  <button disabled={num === 1} onClick={() => jump(num - 1)}>
+                    上一页
+                  </button>
+                  {num}
+                  <button
+                    disabled={
+                      planning && totalCount !== undefined
+                        ? num * 50 >= totalCount
+                        : items.length < 50
+                    }
+                    onClick={() => jump(num + 1)}
+                  >
+                    下一页
+                  </button>
+                </div>
+              </>
+            )}
           </section>
         )}
         {page >= 3 && (
           <Suspense fallback={<p role="status">正在打开…</p>}>
             <Modules
               key={page === 11 ? tag : entry?.id || page}
+              newTask={(project) => open({ kind: "tasks", project })}
               onNote={() => {
                 navigate(6);
                 setTarget("灵感笔记");
@@ -1432,6 +1643,7 @@ function Desk({
       )}
       {edit && (
         <Editor
+          projects={projects}
           edit={edit}
           data={d}
           close={() => open(undefined)}

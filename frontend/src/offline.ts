@@ -13,6 +13,7 @@ const prefix = (user: string) => "desk:" + user + ":";
 export const pending = async (user: string) =>
   (await get<Job[]>(queue(user))) || [];
 export const cacheable = (path: string) =>
+  !path.includes("&totals=true") &&
   /^(dashboard\/summary|tasks|events)(\?|$)/.test(path);
 export async function remember(user: string, path: string, data: unknown) {
   if (!user || !cacheable(path)) return;
@@ -72,8 +73,15 @@ export async function cached(user: string, path: string) {
     const params = new URLSearchParams(path.split("?")[1]);
     apply(
       rows,
-      () =>
-        params.get("trash") !== "true" && Number(params.get("page") || 1) === 1,
+      (r) =>
+        !params.has("scope") &&
+        (!params.has("project_id") ||
+          params.get("project_id") === r.project_id) &&
+        (!params.has("priority") ||
+          Number(params.get("priority")) === Number(r.priority)) &&
+        (!params.has("is_focus") || r.is_focus === true) &&
+        params.get("trash") !== "true" &&
+        Number(params.get("page") || 1) === 1,
     );
     return rows.filter(
       (r: Row) =>

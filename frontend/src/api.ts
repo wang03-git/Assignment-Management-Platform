@@ -25,6 +25,9 @@ export type Row = {
   end_at: string;
   location: string;
   priority: number;
+  estimated_min?: number;
+  is_focus?: boolean;
+  project_id?: string | null;
   subtasks: { title: string; done: boolean }[];
   remind_at: string;
   source?: "tasks" | "events";
